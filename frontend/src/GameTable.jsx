@@ -7,8 +7,9 @@ import SettingsPanel from './components/SettingsPanel.jsx';
 import Table from './components/Table.jsx';
 import GameOverlays from './components/GameOverlays.jsx';
 import ChipStack from './components/ChipStack.jsx';
+import QrInviteModal from './components/QrInviteModal.jsx';
 import GameContext from './context/GameContext';
-import { IconChat, IconGear, IconCheck } from './components/icons.jsx';
+import { IconChat, IconGear, IconCheck, IconQrCode } from './components/icons.jsx';
 import { usePlayerPositions } from './hooks/usePlayerPositions';
 import { useGameActions } from './hooks/useGameActions';
 import { useGameStateSync } from './hooks/useGameStateSync';
@@ -50,6 +51,7 @@ export default function GameTable({
 }) {
   const [showHandInfo, setShowHandInfo] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const [showQrModal, setShowQrModal] = useState(false);
   const [resetConfirm, setResetConfirm] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [cardBack, setCardBack] = useState(
@@ -551,7 +553,21 @@ export default function GameTable({
             </div>
           )}
 
-        <div className="fixed top-2 right-2 z-40" style={{ zIndex: 70 }}>
+        <div className="fixed top-2 right-2 z-40 flex items-center gap-2" style={{ zIndex: 70 }}>
+          <button
+            onClick={() => setShowQrModal(true)}
+            className="rounded-full shadow-lg flex items-center justify-center gap-1.5 px-3 transition-all hover:brightness-110 text-xs font-semibold"
+            title="扫码邀请好友加入当前牌桌"
+            style={{
+              height: '42px',
+              background: 'var(--panel-bg)',
+              border: '1px solid var(--panel-border)',
+              color: 'var(--accent)',
+            }}
+          >
+            <IconQrCode size={16} />
+            <span>扫码加入</span>
+          </button>
           <div className="relative">
             <button
               onClick={() => setShowSettings(!showSettings)}
@@ -689,6 +705,12 @@ export default function GameTable({
           playerId={playerId}
           sitIn={sitIn}
           dealerMessage={gameState?.dealerMessage}
+        />
+        <QrInviteModal
+          isOpen={showQrModal}
+          onClose={() => setShowQrModal(false)}
+          lobbyId={lobbyId}
+          lobbyName={gameState?.lobbyName || ''}
         />
       </div>
     </GameContext.Provider>

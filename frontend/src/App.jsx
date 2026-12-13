@@ -3,9 +3,22 @@ import { BrowserRouter, Routes, Route, useNavigate, useParams, useLocation, Navi
 import GameTable from './GameTable.jsx';
 import LobbyList from './LobbyList.jsx';
 import { SuitSpade } from './components/icons.jsx';
-import { WS_PORT } from './constants.js';
+import { getWebSocketUrl } from './utils/network.js';
 
-function LoginPage({ onLogin }) {
+const PENDING_LOBBY_KEY = 'pokerPendingLobbyId';
+
+function extractRoomIdFromLocation(location) {
+  if (location.pathname.startsWith('/game/')) {
+    const id = decodeURIComponent(location.pathname.slice('/game/'.length).split('/')[0] || '').trim();
+    if (id) return id;
+  }
+  const params = new URLSearchParams(location.search);
+  const queryRoom = (params.get('room') || '').trim();
+  if (queryRoom) return queryRoom;
+  return '';
+}
+
+function LoginPage({ onLogin, pendingRoomId, errorMessage }) {
   const nameInputRef = useRef(null);
 
   useEffect(() => {
@@ -18,9 +31,9 @@ function LoginPage({ onLogin }) {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4" style={{ background: 'var(--bg-gradient)' }}>
+    <div className="min-h-[100dvh] flex items-center justify-center p-4" style={{ background: 'var(--bg-gradient)' }}>
       <div
-        className="w-full max-w-md rounded-2xl shadow-2xl p-8 animate-fadeIn"
+        className="w-full max-w-md rounded-2xl shadow-2xl p-6 sm:p-8 animate-fadeIn"
         style={{
           background: 'var(--panel-bg)',
           border: '1px solid var(--panel-border)',
@@ -28,7 +41,7 @@ function LoginPage({ onLogin }) {
           WebkitBackdropFilter: 'blur(14px)',
         }}
       >
-        <div className="flex flex-col items-center mb-7">
+        <div className="flex flex-col items-center mb-6">
           <div
             className="w-16 h-16 rounded-2xl flex items-center justify-center mb-4"
             style={{
@@ -41,20 +54,42 @@ function LoginPage({ onLogin }) {
             <SuitSpade size={34} />
           </div>
           <h1
-            className="text-3xl font-bold tracking-[0.18em] uppercase"
+            className="text-2xl sm:text-3xl font-bold tracking-[0.14em]"
             style={{ fontFamily: 'var(--font-display)', color: 'var(--text-primary)' }}
           >
-            Elite Poker
+            精英德州扑克
           </h1>
-          <p className="text-xs mt-2 tracking-[0.25em] uppercase" style={{ color: 'var(--text-muted)' }}>
-            Texas Hold&rsquo;em
+          <p className="text-xs mt-2 tracking-[0.18em]" style={{ color: 'var(--text-muted)' }}>
+            局域网 6 人桌 · 扫码即玩
           </p>
         </div>
+
+        {pendingRoomId && (
+          <div
+            className="mb-4 px-3.5 py-2.5 rounded-xl text-xs flex items-center justify-between"
+            style={{
+              background: 'var(--accent-soft)',
+              border: '1px solid var(--panel-border)',
+              color: 'var(--text-primary)',
+            }}
+          >
+            <span>受邀直达牌桌，输入昵称自动进房</span>
+            <span className="font-mono font-bold ml-2 shrink-0" style={{ color: 'var(--accent)' }}>
+              {pendingRoomId}
+            </span>
+          </div>
+        )}
+
+        {errorMessage && (
+          <div className="mb-4 px-3.5 py-2 rounded-xl text-xs bg-red-500/15 border border-red-500/40 text-red-200">
+            {errorMessage}
+          </div>
+        )}
 
         <input
           ref={nameInputRef}
           type="text"
-          placeholder="Enter your username"
+          placeholder="请输入玩家昵称（最多 15 字）"
           className="w-full px-4 py-3 rounded-xl outline-none mb-4 transition-colors focus:border-[var(--accent)]"
           style={{
             background: 'rgba(255,255,255,0.05)',
@@ -75,7 +110,7 @@ function LoginPage({ onLogin }) {
             boxShadow: '0 6px 20px var(--accent-soft)',
           }}
         >
-          Enter Lobby
+          {pendingRoomId ? '输入昵称并加入房间' : '进入大厅'}
         </button>
       </div>
     </div>
@@ -83,17 +118,23 @@ function LoginPage({ onLogin }) {
 }
 
 function ProtectedRoute({ isConnected, isConnecting, playerName, children }) {
+  const location = useLocation();
   if (isConnecting && playerName) {
     return (
-      <div className="min-h-screen flex items-center justify-center" style={{ background: 'var(--bg-gradient)', color: 'var(--text-muted)' }}>
+      <div className="min-h-[100dvh] flex items-center justify-center" style={{ background: 'var(--bg-gradient)', color: 'var(--text-muted)' }}>
         <div className="flex flex-col items-center gap-3">
           <div className="animate-spin rounded-full h-8 w-8 border-2 border-t-transparent" style={{ borderColor: 'var(--accent)', borderTopColor: 'transparent' }} />
-          <span className="text-sm tracking-widest uppercase">Connecting</span>
+          <span className="text-sm tracking-widest">正在连接牌桌服务...</span>
         </div>
       </div>
     );
   }
   if (!isConnected || !playerName) {
+    const roomId = extractRoomIdFromLocation(location);
+    if (roomId) {
+      sessionStorage.setItem(PENDING_LOBBY_KEY, roomId);
+      return <Navigate to={`/?room=${encodeURIComponent(roomId)}`} replace />;
+    }
     return <Navigate to="/" replace />;
   }
   return children;
@@ -106,12 +147,27 @@ function AppRoutes({ ws, playerId, playerName, setPlayerId, setPlayerName, setWs
   const location = useLocation();
   const reconnectAttempted = useRef(false);
   const [isConnecting, setIsConnecting] = useState(false);
+  const [toastMsg, setToastMsg] = useState(null);
+  const toastTimerRef = useRef(null);
+
+  const showToast = useCallback((msg) => {
+    setToastMsg(msg);
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => setToastMsg(null), 3500);
+  }, []);
+
+  const routeRoomId = extractRoomIdFromLocation(location);
+  useEffect(() => {
+    if (routeRoomId) {
+      sessionStorage.setItem(PENDING_LOBBY_KEY, routeRoomId);
+    }
+  }, [routeRoomId]);
+
+  const pendingRoomId = routeRoomId || sessionStorage.getItem(PENDING_LOBBY_KEY) || '';
 
   const connectAndJoin = useCallback((name) => {
     setIsConnecting(true);
-    const host = window.location.hostname;
-    const protocol = window.location.protocol === 'https:' ? 'wss' : 'ws';
-    const socket = new WebSocket(`${protocol}://${host}:${WS_PORT}`);
+    const socket = new WebSocket(getWebSocketUrl());
     socket.onopen = () => {
       socket.send(JSON.stringify({ type: 'join', name }));
     };
@@ -122,34 +178,25 @@ function AppRoutes({ ws, playerId, playerName, setPlayerId, setPlayerName, setWs
         localStorage.setItem('pokerPlayerName', name);
         setIsConnecting(false);
 
-        const currentPath = location.pathname;
-        if (currentPath.startsWith('/game/')) {
-          const lobbyId = currentPath.split('/game/')[1];
-          if (lobbyId) {
-            socket.send(JSON.stringify({ type: 'joinLobby', lobbyId }));
-          } else {
-            navigate('/lobby');
-          }
+        const targetLobbyId = extractRoomIdFromLocation(location) || sessionStorage.getItem(PENDING_LOBBY_KEY);
+        if (targetLobbyId) {
+          socket.send(JSON.stringify({ type: 'joinLobby', lobbyId: targetLobbyId }));
         } else {
-          navigate('/lobby');
+          navigate('/lobby', { replace: true });
         }
-      } else if (data.type === 'error') {
-        alert(data.message);
-        setIsConnecting(false);
       }
     };
     socket.onclose = () => {
-      console.log('WebSocket disconnected');
       setWs(null);
       setPlayerId(null);
       setIsConnecting(false);
     };
-    socket.onerror = (err) => {
-      console.error('WebSocket error:', err);
+    socket.onerror = () => {
+      showToast('连接服务器失败，请确认与主机在同一局域网且服务已启动');
       setIsConnecting(false);
     };
     setWs(socket);
-  }, [navigate, setPlayerId, setWs, location.pathname]);
+  }, [navigate, setPlayerId, setWs, location, showToast]);
 
   const disconnect = useCallback(() => {
     if (ws && ws.readyState === WebSocket.OPEN) {
@@ -159,6 +206,7 @@ function AppRoutes({ ws, playerId, playerName, setPlayerId, setPlayerName, setWs
     setPlayerId(null);
     setPlayerName('');
     localStorage.removeItem('pokerPlayerName');
+    sessionStorage.removeItem(PENDING_LOBBY_KEY);
     setIsConnecting(false);
   }, [ws, setWs, setPlayerId, setPlayerName]);
 
@@ -192,6 +240,7 @@ function AppRoutes({ ws, playerId, playerName, setPlayerId, setPlayerName, setWs
   }, [ws]);
 
   const handleReturnToLobby = useCallback(() => {
+    sessionStorage.removeItem(PENDING_LOBBY_KEY);
     if (ws && ws.readyState === WebSocket.OPEN) {
       ws.send(JSON.stringify({ type: 'returnToLobby' }));
     }
@@ -199,6 +248,7 @@ function AppRoutes({ ws, playerId, playerName, setPlayerId, setPlayerName, setWs
   }, [ws, navigate]);
 
   const handleLeaveLobby = useCallback(() => {
+    sessionStorage.removeItem(PENDING_LOBBY_KEY);
     if (ws && ws.readyState === WebSocket.OPEN) {
       ws.send(JSON.stringify({ type: 'leaveLobby' }));
     }
@@ -213,15 +263,35 @@ function AppRoutes({ ws, playerId, playerName, setPlayerId, setPlayerName, setWs
   const onMessage = useCallback((event) => {
     const data = JSON.parse(event.data);
     if (data.type === 'lobbyCreated' || data.type === 'joinedLobby') {
-      navigate(`/game/${data.lobbyId}`);
+      sessionStorage.removeItem(PENDING_LOBBY_KEY);
+      navigate(`/game/${data.lobbyId}`, { replace: true });
     } else if (data.type === 'leftLobby') {
+      sessionStorage.removeItem(PENDING_LOBBY_KEY);
       navigate('/lobby');
     } else if (data.type === 'error') {
-      alert(data.message);
+      setIsConnecting(false);
+      if (data.code === 'INVALID_PASSWORD' && data.lobbyId && ws && ws.readyState === WebSocket.OPEN) {
+        const pw = window.prompt('该房间设有密码，请输入房间密码：');
+        if (pw !== null) {
+          ws.send(JSON.stringify({ type: 'joinLobby', lobbyId: data.lobbyId, password: pw }));
+        } else {
+          sessionStorage.removeItem(PENDING_LOBBY_KEY);
+          navigate('/lobby');
+        }
+        return;
+      }
+      if (data.code === 'LOBBY_NOT_FOUND') {
+        sessionStorage.removeItem(PENDING_LOBBY_KEY);
+        showToast(data.message || '房间不存在或已解散');
+        if (playerId) navigate('/lobby', { replace: true });
+        return;
+      }
+      showToast(data.message || '操作失败');
     } else if (data.type === 'waitlisted') {
-      alert('Lobby is full. You have been added to the waiting list.');
+      sessionStorage.removeItem(PENDING_LOBBY_KEY);
+      showToast('房间已满，已为你加入候补队列。');
     }
-  }, [navigate]);
+  }, [navigate, ws, playerId, showToast]);
 
   useEffect(() => {
     if (!ws) return;
@@ -232,34 +302,49 @@ function AppRoutes({ ws, playerId, playerName, setPlayerId, setPlayerName, setWs
   const isConnected = ws && ws.readyState === WebSocket.OPEN && playerId;
 
   return (
-    <Routes>
-      <Route path="/" element={<LoginPage onLogin={handleLogin} />} />
-      <Route path="/lobby" element={
-        <ProtectedRoute isConnected={isConnected} isConnecting={isConnecting} playerName={playerName}>
-          <LobbyList
-            ws={ws}
-            playerName={playerName}
-            onCreateLobby={handleCreateLobby}
-            onJoinLobby={handleJoinLobby}
-            onLogout={handleLogout}
-          />
-        </ProtectedRoute>
-      } />
-      <Route path="/game/:lobbyId" element={
-        <ProtectedRoute isConnected={isConnected} isConnecting={isConnecting} playerName={playerName}>
-          <GamePage
-            ws={ws}
-            playerId={playerId}
-            playerName={playerName}
-            theme={theme}
-            onThemeChange={onThemeChange}
-            handleReturnToLobby={handleReturnToLobby}
-            handleLeaveLobby={handleLeaveLobby}
-            handleLogout={handleLogout}
-          />
-        </ProtectedRoute>
-      } />
-    </Routes>
+    <>
+      {toastMsg && (
+        <div
+          className="fixed top-4 left-1/2 -translate-x-1/2 z-[200] px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold shadow-2xl animate-fadeIn max-w-[90vw] text-center"
+          style={{
+            background: 'rgba(185, 28, 28, 0.94)',
+            color: '#fff',
+            border: '1px solid rgba(255,255,255,0.2)',
+          }}
+        >
+          {toastMsg}
+        </div>
+      )}
+      <Routes>
+        <Route path="/" element={<LoginPage onLogin={handleLogin} pendingRoomId={pendingRoomId} errorMessage={toastMsg} />} />
+        <Route path="/lobby" element={
+          <ProtectedRoute isConnected={isConnected} isConnecting={isConnecting} playerName={playerName}>
+            <LobbyList
+              ws={ws}
+              playerName={playerName}
+              onCreateLobby={handleCreateLobby}
+              onJoinLobby={handleJoinLobby}
+              onLogout={handleLogout}
+            />
+          </ProtectedRoute>
+        } />
+        <Route path="/game/:lobbyId" element={
+          <ProtectedRoute isConnected={isConnected} isConnecting={isConnecting} playerName={playerName}>
+            <GamePage
+              ws={ws}
+              playerId={playerId}
+              playerName={playerName}
+              theme={theme}
+              onThemeChange={onThemeChange}
+              handleReturnToLobby={handleReturnToLobby}
+              handleLeaveLobby={handleLeaveLobby}
+              handleLogout={handleLogout}
+            />
+          </ProtectedRoute>
+        } />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </>
   );
 }
 
@@ -281,10 +366,10 @@ function GamePage({ ws, playerId, playerName, theme, onThemeChange, handleReturn
 
   if (!ws || !playerId) {
     return (
-      <div className="min-h-screen flex items-center justify-center" style={{ background: 'var(--bg-gradient)', color: 'var(--text-muted)' }}>
+      <div className="min-h-[100dvh] flex items-center justify-center" style={{ background: 'var(--bg-gradient)', color: 'var(--text-muted)' }}>
         <div className="flex flex-col items-center gap-3">
           <div className="animate-spin rounded-full h-8 w-8 border-2 border-t-transparent" style={{ borderColor: 'var(--accent)', borderTopColor: 'transparent' }} />
-          <span className="text-sm tracking-widest uppercase">Loading table</span>
+          <span className="text-sm tracking-widest">正在加载牌桌...</span>
         </div>
       </div>
     );

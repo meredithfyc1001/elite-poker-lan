@@ -4,6 +4,8 @@ import { WebSocketServer } from 'ws';
 import http from 'http';
 import https from 'https';
 import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
 import cors from 'cors';
 import { LobbyManager } from './LobbyManager.js';
 import { ClientRegistry } from './ClientRegistry.js';
@@ -13,11 +15,33 @@ import * as timerUtils from './utils/timerUtils.js';
 import { getDealerMessage } from './game/dealerMessages.js';
 import { MAX_NAME_LENGTH, CHAT_HISTORY_SIZE } from './constants.js';
 import { logger } from './utils/logger.js';
+import { detectLanInfo } from './lanDetector.js';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const frontendDistDir = path.resolve(__dirname, '../frontend/dist');
+const frontendIndexPath = path.join(frontendDistDir, 'index.html');
 
 const app = express();
 app.use(cors());
 
 const useHttps = process.env.SSL_KEY_PATH && process.env.SSL_CERT_PATH;
+const httpProtocol = useHttps ? 'https' : 'http';
+const PORT = Number(process.env.PORT) || 3000;
+
+app.get('/api/lan-info', (req, res) => {
+  const info = detectLanInfo({ port: PORT, protocol: httpProtocol });
+  res.json(info);
+});
+
+if (fs.existsSync(frontendIndexPath)) {
+  app.use(express.static(frontendDistDir));
+  app.get('*', (req, res, next) => {
+    if (req.path.startsWith('/api/')) return next();
+    res.sendFile(frontendIndexPath);
+  });
+}
+
 let server;
 if (useHttps) {
   const key = fs.readFileSync(process.env.SSL_KEY_PATH);
@@ -177,7 +201,7 @@ wss.on('connection', (ws) => {
       if (client.lobbyId) {
         lobbyManager.leaveLobby(client.lobbyId, client.playerId);
         broadcastGameState(client.lobbyId);
-        const msg = getDealerMessage('playerLeft', { name: client.name || 'A player' });
+        const msg = getDealerMessage('playerLeft', { name: client.name || '一位玩家' });
         broadcastDealerMessage(client.lobbyId, msg);
         timerUtils.clearAllTimers(client.lobbyId, clientRegistry);
       }
@@ -189,8 +213,30 @@ wss.on('connection', (ws) => {
   });
 });
 
-const PORT = process.env.PORT || 3000;
 server.listen(PORT, '0.0.0.0', () => {
-  const protocol = useHttps ? 'wss' : 'ws';
-  console.log(`Poker server running on ${protocol}://0.0.0.0:${PORT}`);
+  const wsProtocol = useHttps ? 'wss' : 'ws';
+  const lanInfo = detectLanInfo({ port: PORT, protocol: httpProtocol });
+  const hostingFrontend = fs.existsSync(frontendIndexPath);
+
+  console.log('');
+  console.log('======================================================');
+  console.log('  精英德州扑克 · 局域网 6 人桌服务已启动');
+  console.log('======================================================');
+  console.log(`  本机访问:   ${httpProtocol}://localhost:${PORT}`);
+  if (lanInfo.preferredIp) {
+    console.log(`  推荐局域网: ${httpProtocol}://${lanInfo.preferredIp}:${PORT}`);
+  } else {
+    console.log('  推荐局域网: 未检测到局域网 IPv4（可在页面内切换“当前访问地址”）');
+  }
+  console.log(`  WebSocket:  ${wsProtocol}://0.0.0.0:${PORT}/ws`);
+  console.log(`  静态托管:   ${hostingFrontend ? '已启用 (frontend/dist)' : '未启用（开发模式请使用 Vite 代理）'}`);
+
+  if (lanInfo.candidates.length > 1) {
+    console.log('  备用网卡:');
+    for (const c of lanInfo.candidates.slice(1)) {
+      console.log(`    - [${c.name}] ${c.url}`);
+    }
+  }
+  console.log('======================================================');
+  console.log('');
 });

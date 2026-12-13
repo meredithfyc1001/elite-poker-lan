@@ -1,0 +1,19 @@
+{
+  "name": "elite-poker-lan",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "6人桌局域网中文德州扑克（基于 opadips/Elite-Poker）",
+  "workspaces": [
+    "backend",
+    "frontend"
+  ],
+  "scripts": {
+    "lan": "node scripts/start-lan.js",
+    "start": "node scripts/start-lan.js",
+    "build": "node scripts/start-lan.js --build-only",
+    "dev:backend": "npm --prefix backend run dev",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "test": "node --test backend/tests/lanDetector.test.js"
+  }
+}

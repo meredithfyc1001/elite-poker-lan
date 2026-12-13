@@ -11,6 +11,19 @@ import {
   DEFAULT_BIG_BLIND,
 } from './constants.js';
 
+const ROOM_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+function generateRoomCode(existingMap) {
+  for (let attempt = 0; attempt < 20; attempt++) {
+    let code = '';
+    for (let i = 0; i < 6; i++) {
+      code += ROOM_CODE_ALPHABET[Math.floor(Math.random() * ROOM_CODE_ALPHABET.length)];
+    }
+    if (!existingMap.has(code)) return code;
+  }
+  return `${Date.now().toString(36).toUpperCase().slice(-6)}`;
+}
+
 export class LobbyManager {
   constructor() {
     this.lobbies = new Map();
@@ -18,7 +31,7 @@ export class LobbyManager {
   }
 
   createLobby(adminId, settings = {}) {
-    const lobbyId = `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+    const lobbyId = generateRoomCode(this.lobbies);
     const game = new Game();
     const lobby = {
       id: lobbyId,
@@ -101,10 +114,10 @@ export class LobbyManager {
 
   joinLobby(lobbyId, playerId, playerName, password = null) {
     const lobby = this.lobbies.get(lobbyId);
-    if (!lobby) return { success: false, message: 'Lobby not found' };
-    if (lobby.players.has(playerId)) return { success: false, message: 'Already in this lobby' };
+    if (!lobby) return { success: false, code: 'LOBBY_NOT_FOUND', message: 'Lobby not found' };
+    if (lobby.players.has(playerId)) return { success: false, code: 'ALREADY_IN_LOBBY', message: 'Already in this lobby' };
     if (lobby.settings.password && lobby.settings.password !== password) {
-      return { success: false, message: 'Invalid password' };
+      return { success: false, code: 'INVALID_PASSWORD', message: 'Invalid password' };
     }
 
     const nameExists = Array.from(lobby.players.values()).some(p => p.name.toLowerCase() === playerName.toLowerCase());

@@ -350,3 +350,42 @@ export const IconArrowUp = makeIcon(
   </>,
   'IconArrowUp'
 );
+
+export const IconQrCode = makeIcon(
+  <>
+    <rect x="3" y="3" width="7" height="7" rx="1" />
+    <rect x="14" y="3" width="7" height="7" rx="1" />
+    <rect x="3" y="14" width="7" height="7" rx="1" />
+    <path d="M14 14h3v3h-3z" />
+    <path d="M17 17h4v4h-4z" />
+    <path d="M14 20h2" />
+    <path d="M20 14h1" />
+  </>,
+  'IconQrCode', 16
+);
+
+export const IconCopy = makeIcon(
+  <>
+    <rect x="9" y="9" width="13" height="13" rx="2" />
+    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+  </>,
+  'IconCopy', 15
+);
+
+export const IconWifi = makeIcon(
+  <>
+    <path d="M5 12.55a11 11 0 0 1 14.08 0" />
+    <path d="M1.42 9a16 16 0 0 1 21.16 0" />
+    <path d="M8.53 16.11a6 6 0 0 1 6.95 0" />
+    <circle cx="12" cy="20" r="1" fill="currentColor" stroke="none" />
+  </>,
+  'IconWifi', 15
+);
+
+export const IconHome = makeIcon(
+  <>
+    <path d="M3 10.5L12 3l9 7.5" />
+    <path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5" />
+  </>,
+  'IconHome', 16
+);

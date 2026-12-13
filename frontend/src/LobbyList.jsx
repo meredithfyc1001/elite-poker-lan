@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import CreateLobbyModal from './CreateLobbyModal.jsx';
+import QrInviteModal from './components/QrInviteModal.jsx';
 import {
   IconUsers,
   IconCards,
@@ -8,6 +9,7 @@ import {
   IconCrown,
   IconPlus,
   IconLogout,
+  IconQrCode,
   SuitSpade,
 } from './components/icons.jsx';
 
@@ -21,6 +23,7 @@ export default function LobbyList({ ws, playerName, onCreateLobby, onJoinLobby, 
   const [lobbies, setLobbies] = useState([]);
   const [onlinePlayers, setOnlinePlayers] = useState([]);
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const [showQrModal, setShowQrModal] = useState(false);
   const [chatMessages, setChatMessages] = useState([]);
   const [chatInput, setChatInput] = useState('');
   const chatContainerRef = useRef(null);
@@ -129,6 +132,17 @@ export default function LobbyList({ ws, playerName, onCreateLobby, onJoinLobby, 
               }}
             >
               <IconLogout /> Logout
+            </button>
+            <button
+              onClick={() => setShowQrModal(true)}
+              className="flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-semibold transition-all hover:brightness-125"
+              style={{
+                background: 'var(--accent-soft)',
+                color: 'var(--accent)',
+                border: '1px solid var(--panel-border)',
+              }}
+            >
+              <IconQrCode size={15} /> 扫码加入
             </button>
             <button
               onClick={() => setShowCreateModal(true)}
@@ -289,6 +303,11 @@ export default function LobbyList({ ws, playerName, onCreateLobby, onJoinLobby, 
           onCreate={handleCreate}
         />
       )}
+
+      <QrInviteModal
+        isOpen={showQrModal}
+        onClose={() => setShowQrModal(false)}
+      />
     </div>
   );
 }

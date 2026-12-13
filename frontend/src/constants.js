@@ -1,4 +1,5 @@
-export const WS_PORT = 3000;
+export const DEFAULT_MAX_PLAYERS = 6;
+export const DEFAULT_STARTING_CHIPS = 1000;
 export const DEFAULT_SMALL_BLIND = 10;
 export const DEFAULT_BIG_BLIND = 20;
 export const MAX_STARTING_CHIPS = 1000000;

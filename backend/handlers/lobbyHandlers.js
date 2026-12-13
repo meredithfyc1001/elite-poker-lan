@@ -57,7 +57,12 @@ export function handleJoinLobby(msg, ws, clients, lobbyManager, broadcastGameSta
   } else if (joinResult.waitlisted) {
     ws.send(JSON.stringify({ type: 'waitlisted', lobbyId }));
   } else {
-    ws.send(JSON.stringify({ type: 'error', message: joinResult.message }));
+    ws.send(JSON.stringify({
+      type: 'error',
+      code: joinResult.code || null,
+      lobbyId,
+      message: joinResult.message,
+    }));
   }
 }
 
