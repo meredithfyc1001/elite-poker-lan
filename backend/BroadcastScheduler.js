@@ -51,7 +51,11 @@ export class BroadcastScheduler {
         const msg = getDealerMessage('handComplete', {
           names: state.winner.names,
           winnings: state.winner.winnings,
-          hand: handZh
+          hand: handZh,
+          wonByFold: Boolean(state.winner.wonByFold),
+          isSplitPot: state.winner.isSplitPot,
+          hasSidePotWinners: Boolean(state.winner.hasSidePotWinners),
+          breakdown: state.winner.breakdown || null,
         });
         if (msg) this.broadcastDealerMessage(lobbyId, msg);
 
@@ -70,10 +74,23 @@ export class BroadcastScheduler {
           }
         }
 
-        const isSplit = String(state.winner.names || '').includes(', ');
-        const historyEntry = isSplit
-          ? `平分底池 · 牌型：${handZh} · 赢家：${state.winner.names}（底池 ${state.winner.winnings}）`
-          : `牌型：${handZh} · 赢家：${state.winner.names}（底池 ${state.winner.winnings}）`;
+        let historyEntry;
+        if (state.winner.hasSidePotWinners && Array.isArray(state.winner.breakdown) && state.winner.breakdown.length > 1) {
+          const detailText = state.winner.breakdown
+            .map((b) => `${b.name}（${translateHandName(b.handName)}，+${b.amount}）`)
+            .join('；');
+          historyEntry = `主池/边池结算 · ${detailText}（总底池 ${state.winner.winnings}）`;
+        } else if (
+          typeof state.winner.isSplitPot === 'boolean'
+            ? state.winner.isSplitPot
+            : String(state.winner.names || '').includes(', ')
+        ) {
+          historyEntry = `平分底池 · 牌型：${handZh} · 赢家：${state.winner.names}（底池 ${state.winner.winnings}）`;
+        } else if (state.winner.wonByFold) {
+          historyEntry = `对手全弃获胜 · 赢家：${state.winner.names}（底池 ${state.winner.winnings}）`;
+        } else {
+          historyEntry = `牌型：${handZh} · 赢家：${state.winner.names}（底池 ${state.winner.winnings}）`;
+        }
         this.lobbyManager.addHandHistory(lobbyId, historyEntry);
       }
 

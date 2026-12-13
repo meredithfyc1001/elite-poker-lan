@@ -49,7 +49,9 @@ export function useGameStateSync(ws, soundEnabledRef) {
               winnerCards: winnerPlayers[0]?.holeCards,
               winnerName: winnerPlayers[0]?.name,
             });
-            setWinningHandName(data.state.winner.handName);
+            setWinningHandName(
+              data.state.winner.hasSidePotWinners ? '主池/边池结算' : data.state.winner.handName
+            );
             if (soundEnabledRef.current) winnerFanfare();
             setTimeout(() => {
               setWinnerEffect(null);

@@ -27,20 +27,42 @@ const messages = {
   ],
   handComplete: [
     (p) => {
-      const handZh = translateHandName(p.hand);
-      const isSplit = String(p.names || '').includes(', ');
-      if (isSplit) {
-        return `平分底池！${p.names} 凭「${handZh}」共瓜分 ${p.winnings.toLocaleString()} 筹码。`;
+      if (p.wonByFold) {
+        return `${p.names} 因对手全部弃牌拿下底池，赢得 ${Number(p.winnings || 0).toLocaleString()} 筹码！`;
       }
-      return `${p.names} 凭「${handZh}」拿下底池，赢得 ${p.winnings.toLocaleString()} 筹码！`;
+      if (p.hasSidePotWinners && Array.isArray(p.breakdown) && p.breakdown.length > 1) {
+        const details = p.breakdown
+          .map((b) => `${b.name}（${translateHandName(b.handName)}，+${Number(b.amount || 0).toLocaleString()}）`)
+          .join('；');
+        return `主池/边池结算：${details}（总底池 ${Number(p.winnings || 0).toLocaleString()} 筹码）。`;
+      }
+      const handZh = translateHandName(p.hand);
+      const isSplit = typeof p.isSplitPot === 'boolean'
+        ? p.isSplitPot
+        : String(p.names || '').includes(', ');
+      if (isSplit) {
+        return `平分底池！${p.names} 凭「${handZh}」共瓜分 ${Number(p.winnings || 0).toLocaleString()} 筹码。`;
+      }
+      return `${p.names} 凭「${handZh}」拿下底池，赢得 ${Number(p.winnings || 0).toLocaleString()} 筹码！`;
     },
     (p) => {
-      const handZh = translateHandName(p.hand);
-      const isSplit = String(p.names || '').includes(', ');
-      if (isSplit) {
-        return `平分底池！${p.names} 以「${handZh}」平分 ${p.winnings.toLocaleString()} 筹码。`;
+      if (p.wonByFold) {
+        return `对手全弃，${p.names} 收入底池 ${Number(p.winnings || 0).toLocaleString()} 筹码！`;
       }
-      return `精彩对决！${p.names} 以「${handZh}」收入 ${p.winnings.toLocaleString()} 筹码。`;
+      if (p.hasSidePotWinners && Array.isArray(p.breakdown) && p.breakdown.length > 1) {
+        const details = p.breakdown
+          .map((b) => `${b.name} 凭「${translateHandName(b.handName)}」赢 ${Number(b.amount || 0).toLocaleString()}`)
+          .join('；');
+        return `主池/边池各自胜出：${details}！`;
+      }
+      const handZh = translateHandName(p.hand);
+      const isSplit = typeof p.isSplitPot === 'boolean'
+        ? p.isSplitPot
+        : String(p.names || '').includes(', ');
+      if (isSplit) {
+        return `平分底池！${p.names} 以「${handZh}」平分 ${Number(p.winnings || 0).toLocaleString()} 筹码。`;
+      }
+      return `精彩对决！${p.names} 以「${handZh}」收入 ${Number(p.winnings || 0).toLocaleString()} 筹码。`;
     },
   ],
   fold: [

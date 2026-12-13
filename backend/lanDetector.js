@@ -30,6 +30,8 @@ const VIRTUAL_KEYWORDS = [
   'podman',
   'kube',
   'wintun',
+  'sing-box',
+  'singbox',
   'dummy',
 ];
 

@@ -33,8 +33,9 @@
 ### 常用可选参数
 - **强制重新构建前端后启动**：
   ```bash
-  npm run lan -- --rebuild
+  npm run lan:rebuild
   ```
+  （也支持 `npm run lan -- --rebuild`）
 - **自定义端口**（默认 `3000`）：
   - **Windows PowerShell**：
     ```powershell

@@ -114,6 +114,8 @@ test('does not false-positive physical Ethernet/WLAN names as virtual', () => {
   assert.equal(isVirtualInterfaceName('utun0'), true);
   assert.equal(isVirtualInterfaceName('tun0'), true);
   assert.equal(isVirtualInterfaceName('Clash-TUN'), true);
+  assert.equal(isVirtualInterfaceName('sing-box'), true);
+  assert.equal(isVirtualInterfaceName('singbox-tun0'), true);
 });
 
 test('handles empty or virtual-only interfaces gracefully', () => {

@@ -237,7 +237,54 @@ export class Game {
   }
 
   runShowdown() {
+    const contenders = this.getActivePlayers().filter((p) => !p.folded);
+    const chipsBefore = new Map(contenders.map((p) => [p.id, p.chips]));
+
     PotManager.runShowdown(this);
+
+    if (!this.winner || contenders.length === 0) return;
+
+    const evaluator = new HandEvaluator();
+    const handsById = new Map();
+    for (const p of contenders) {
+      handsById.set(p.id, evaluator.evaluate(p.holeCards, this.communityCards));
+    }
+
+    const breakdown = [];
+    for (const p of contenders) {
+      const gained = p.chips - (chipsBefore.get(p.id) || 0);
+      if (gained > 0) {
+        const evaluated = handsById.get(p.id);
+        breakdown.push({
+          id: p.id,
+          name: p.name,
+          amount: gained,
+          handName: evaluated?.name || this.winner.handName || '',
+        });
+      }
+    }
+
+    let isSplitPot = false;
+    let hasSidePotWinners = false;
+    if (breakdown.length > 1) {
+      const firstHand = handsById.get(breakdown[0].id);
+      const allTied = breakdown.every((entry) => {
+        const h = handsById.get(entry.id);
+        return h && firstHand && h.rank === firstHand.rank && h.cmp(firstHand) === 0;
+      });
+      if (allTied) {
+        isSplitPot = true;
+      } else {
+        hasSidePotWinners = true;
+      }
+    }
+
+    this.winner = {
+      ...this.winner,
+      breakdown: breakdown.map(({ name, amount, handName }) => ({ name, amount, handName })),
+      isSplitPot,
+      hasSidePotWinners,
+    };
   }
 
   compareHandNames(a, b) {

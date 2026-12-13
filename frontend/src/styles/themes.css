@@ -369,7 +369,6 @@
 
 .theme-neon body {
   background: var(--bg-solid);
-  overflow: hidden;
 }
 
 /* Perspective grid floor */
@@ -464,7 +463,6 @@
 
 .theme-aurora body {
   background: var(--bg-solid);
-  overflow: hidden;
 }
 
 /* Drifting aurora ribbons */

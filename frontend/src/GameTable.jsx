@@ -209,7 +209,7 @@ export default function GameTable({
     const rect = tableContainerRef.current.getBoundingClientRect();
     return {
       x: rect.left + rect.width / 2,
-      y: rect.top + rect.height * (isMobilePortrait ? 0.43 : 0.5),
+      y: rect.top + rect.height * (isMobilePortrait ? 0.40 : 0.5),
     };
   }, [isMobilePortrait]);
 
@@ -218,7 +218,14 @@ export default function GameTable({
     : [];
 
   const blindIds = useMemo(() => {
-    if (!gameState || !orderedPlayerIds || orderedPlayerIds.length < 2) return { sbId: null, bbId: null };
+    if (
+      !gameState ||
+      (!gameState.handInProgress && !gameState.firstHandStarted) ||
+      !orderedPlayerIds ||
+      orderedPlayerIds.length < 2
+    ) {
+      return { sbId: null, bbId: null };
+    }
     const active = orderedPlayerIds.filter(id => activePlayersList.some(p => p.id === id));
     if (active.length < 2) return { sbId: null, bbId: null };
     const dealerIdx = active.indexOf(gameState.dealerIndex);
@@ -235,8 +242,8 @@ export default function GameTable({
     if (!playerPositions || !orderedPlayerIds || !gameState) return [];
     const container = tableContainerRef.current;
     const cx = container ? container.clientWidth / 2 : 0;
-    const cy = container ? container.clientHeight * (isMobilePortrait ? 0.43 : 0.5) : 0;
-    const t = isMobilePortrait ? 0.56 : 0.58;
+    const cy = container ? container.clientHeight * (isMobilePortrait ? 0.40 : 0.5) : 0;
+    const t = isMobilePortrait ? 0.44 : 0.58;
     return orderedPlayerIds.map((id) => {
       const p = activePlayersList.find(ap => ap.id === id);
       if (!p) return null;
