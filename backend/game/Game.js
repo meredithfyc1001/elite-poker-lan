@@ -82,9 +82,9 @@ export class Game {
 
   sitIn(playerId) {
     const player = this.players.find(p => p.id === playerId);
-    if (!player) return { success: false, message: 'Player not found' };
-    if (!player.isSpectator) return { success: false, message: 'Already in game' };
-    if (this.handInProgress) return { success: false, message: 'Cannot sit in during a hand' };
+    if (!player) return { success: false, message: '未找到玩家' };
+    if (!player.isSpectator) return { success: false, message: '你已经入座' };
+    if (this.handInProgress) return { success: false, message: '当前牌局进行中，请等待本手结束后入座' };
     player.isSpectator = false;
     player.chips = this.startingChips;
     player.ready = false;
@@ -99,8 +99,8 @@ export class Game {
 
   toggleReady(playerId) {
     const player = this.players.find(p => p.id === playerId);
-    if (!player || player.isSpectator) return { success: false, message: 'Not a player' };
-    if (this.handInProgress) return { success: false, message: 'Game already in progress' };
+    if (!player || player.isSpectator) return { success: false, message: '旁观状态下无法准备，请先入座' };
+    if (this.handInProgress) return { success: false, message: '牌局已在进行中' };
     player.ready = !player.ready;
     console.log(`${player.name} is now ${player.ready ? 'ready' : 'not ready'}`);
     const active = this.getActivePlayers();
@@ -259,19 +259,19 @@ export class Game {
 
   placeSideBet(bettorId, targetId, amount) {
     const bettor = this.players.find(p => p.id === bettorId);
-    if (!bettor) return { success: false, message: 'Bettor not found' };
-    if (!bettor.folded) return { success: false, message: 'You are still in the hand!' };
+    if (!bettor) return { success: false, message: '未找到下注玩家' };
+    if (!bettor.folded) return { success: false, message: '你仍在牌局中，弃牌后方可参与外围竞猜' };
     if (this.currentRound === 'river' || this.currentRound === 'showdown') {
-      return { success: false, message: 'Betting closed after river' };
+      return { success: false, message: '河牌圈后已停止外围竞猜' };
     }
     const target = this.players.find(p => p.id === targetId);
-    if (!target || target.folded || target.isAllIn) return { success: false, message: 'Target not active in hand' };
+    if (!target || target.folded || target.isAllIn) return { success: false, message: '目标玩家当前不可投注' };
     if (this.sideBets.some(b => b.bettorId === bettorId)) {
-      return { success: false, message: 'You already placed a bet this hand' };
+      return { success: false, message: '本手牌局你已经下注过了' };
     }
     const maxBet = Math.floor(bettor.chips * 0.5);
-    if (amount < 10 || amount > maxBet) return { success: false, message: `Bet must be 10-${maxBet} chips` };
-    if (bettor.chips < amount) return { success: false, message: 'Insufficient chips' };
+    if (amount < 10 || amount > maxBet) return { success: false, message: `下注额须在 10 - ${maxBet} 筹码之间` };
+    if (bettor.chips < amount) return { success: false, message: '筹码不足' };
 
     bettor.chips -= amount;
     this.sideBets.push({ bettorId, targetPlayerId: targetId, amount });
@@ -399,6 +399,10 @@ export class Game {
       firstHandStarted: this.firstHandStarted,
       paused: this.paused,
       startingChips: this.startingChips,
+      smallBlind: this.smallBlind,
+      bigBlind: this.bigBlind,
+      minRaise: this.minRaise,
+      lobbyName: this.lobbyName || '',
       adminId: this.adminId,
     };
   }

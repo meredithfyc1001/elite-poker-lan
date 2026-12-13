@@ -54,10 +54,11 @@ export function useChatSync(ws, gameState) {
           amount: data.amount,
           profit: data.profit,
           total: data.amount + data.profit,
+          refunded: !!data.refunded,
         });
         setTimeout(() => setSideBetWin(null), SIDE_BET_WIN_DURATION);
       } else if (data.type === 'sitInSuccess') {
-        setSystemMessage('You are now in the game!');
+        setSystemMessage('你已成功入座！');
         setTimeout(() => setSystemMessage(null), 2000);
       } else if (data.type === 'privateMessage') {
         const msg = {

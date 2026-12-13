@@ -5,7 +5,7 @@ export function handleResetLobby(msg, ws, clients, lobbyManager, broadcastGameSt
   const client = clients.get(ws);
   if (!client || !client.lobbyId) return;
   if (!lobbyManager.isAdmin(client.lobbyId, client.playerId)) {
-    ws.send(JSON.stringify({ type: 'error', message: 'Only admin can reset' }));
+    ws.send(JSON.stringify({ type: 'error', message: '仅房主可以重置牌桌' }));
     return;
   }
   const lobby = lobbyManager.getLobby(client.lobbyId);
@@ -23,7 +23,17 @@ export function handleAction(msg, ws, clients, lobbyManager, broadcastGameState,
   const lobby = lobbyManager.getLobby(client.lobbyId);
   if (!lobby || lobby.game.paused) return;
   const { action, amount } = msg;
+
+  const actor = lobby.game.players.find(p => p.id === client.playerId);
+  const prevChips = actor ? actor.chips : 0;
+  const prevBet = actor ? actor.currentBet : 0;
+  const prevTableBet = lobby.game.currentBet || 0;
+  const toCallBefore = Math.max(0, prevTableBet - prevBet);
+
   lobby.game.playerAction(client.playerId, action, amount);
+
+  const betDelta = actor ? Math.max(0, prevChips - actor.chips) : 0;
+  const currentTotalBet = actor ? actor.currentBet : (amount || 0);
 
   let dealerMsg = null;
   switch (action) {
@@ -34,13 +44,16 @@ export function handleAction(msg, ws, clients, lobbyManager, broadcastGameState,
       dealerMsg = getDealerMessage('check', { name: client.name });
       break;
     case 'call':
-      dealerMsg = getDealerMessage('call', { name: client.name, amount: amount || 0 });
+      dealerMsg = getDealerMessage('call', { name: client.name, amount: betDelta || Math.min(toCallBefore, prevChips) });
       break;
     case 'raise':
-      dealerMsg = getDealerMessage('raise', { name: client.name, amount: amount || 0 });
+      dealerMsg = getDealerMessage(prevTableBet === 0 ? 'bet' : 'raise', {
+        name: client.name,
+        amount: currentTotalBet || betDelta || amount || 0,
+      });
       break;
     case 'allin':
-      dealerMsg = getDealerMessage('allin', { name: client.name, amount: lobby.game.players.find(p => p.id === client.playerId)?.chips + (lobby.game.currentBet || 0) });
+      dealerMsg = getDealerMessage('allin', { name: client.name, amount: betDelta || prevChips });
       break;
   }
 
@@ -92,7 +105,7 @@ export function handleSitIn(msg, ws, clients, lobbyManager, broadcastGameState, 
 export function handleToggleBeginner(msg, ws, clients, broadcastSystemMessage) {
   const client = clients.get(ws);
   if (client && client.lobbyId) {
-    broadcastSystemMessage(client.lobbyId, `🐶 noob sag detected ${client.name}`);
+    broadcastSystemMessage(client.lobbyId, `${client.name} 开启了胜率与牌型提示`);
   }
 }
 
@@ -176,7 +189,7 @@ export function handlePrivateMessage(msg, ws, clients, lobbyManager) {
     }
   }
   if (!targetClient) {
-    ws.send(JSON.stringify({ type: 'error', message: 'Player not found' }));
+    ws.send(JSON.stringify({ type: 'error', message: '未找到该玩家' }));
     return;
   }
 
@@ -191,7 +204,7 @@ export function handlePrivateMessage(msg, ws, clients, lobbyManager) {
 
   const senderMsg = JSON.stringify({
     type: 'privateMessage',
-    sender: 'You',
+    sender: '我',
     target: targetName,
     message: message.substring(0, 200),
     timestamp: now,

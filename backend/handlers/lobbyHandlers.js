@@ -3,11 +3,11 @@ import { getDealerMessage } from '../game/dealerMessages.js';
 export function handleJoin(msg, ws, clients, broadcastLobbyList, broadcastOnlinePlayers, generalChat) {
   const { name } = msg;
   if (!name || name.trim() === '') {
-    ws.send(JSON.stringify({ type: 'error', message: 'Invalid name' }));
+    ws.send(JSON.stringify({ type: 'error', message: '请输入有效昵称' }));
     return;
   }
   if (name.length > 15) {
-    ws.send(JSON.stringify({ type: 'error', message: 'Name too long (max 15 chars)' }));
+    ws.send(JSON.stringify({ type: 'error', message: '昵称过长（最多 15 个字符）' }));
     return;
   }
   const playerId = `${Date.now()}-${Math.random()}-${name}`;
@@ -109,7 +109,7 @@ export function handleKickPlayer(msg, ws, clients, lobbyManager, broadcastGameSt
   const { targetId } = msg;
   const result = lobbyManager.kickPlayer(client.lobbyId, targetId, client.playerId);
   if (result.success) {
-    const dealerMsg = getDealerMessage('playerKicked', { name: '' });
+    const dealerMsg = getDealerMessage('playerKicked', { name: result.targetName || '该玩家' });
     broadcastGameState(client.lobbyId, dealerMsg);
     broadcastLobbyList();
     broadcastOnlinePlayers();
@@ -124,7 +124,7 @@ export function handleSetPassword(msg, ws, clients, lobbyManager) {
   const { password } = msg;
   const result = lobbyManager.setPassword(client.lobbyId, password, client.playerId);
   if (result.success) {
-    ws.send(JSON.stringify({ type: 'passwordSet', message: 'Password updated' }));
+    ws.send(JSON.stringify({ type: 'passwordSet', message: '房间密码已更新' }));
   } else {
     ws.send(JSON.stringify({ type: 'error', message: result.message }));
   }

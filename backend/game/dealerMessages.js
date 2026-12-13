@@ -1,159 +1,106 @@
+import { translateHandName } from '../utils/i18nZh.js';
+
 const messages = {
   playerJoined: [
-    (p) => `${p.name} graces us with their presence.`,
-    (p) => `${p.name} slides in like they own the place.`,
-    (p) => `Look who decided to show up — ${p.name}.`,
-    (p) => `A new challenger appears: ${p.name}.`,
-    (p) => `${p.name} takes a seat. Let's see some cards.`,
-    (p) => `${p.name} has entered the arena.`,
-    (p) => `Oh great, another victim. Welcome, ${p.name}.`,
-    (p) => `${p.name} joins. Someone's chip stack is about to shrink.`,
+    (p) => `${p.name} 进入了房间，欢迎上桌！`,
+    (p) => `新牌手 ${p.name} 到达战场。`,
+    (p) => `${p.name} 加入牌桌，准备一决高下。`,
+    (p) => `欢迎 ${p.name} 来到本桌！`,
   ],
   playerLeft: [
-    (p) => `${p.name} rage-quits the table. Just kidding... maybe.`,
-    (p) => `${p.name} racks up and vanishes. Don't forget your chips!`,
-    (p) => `And... ${p.name} is out. No refunds.`,
-    (p) => `${p.name} had enough. Smart or scared?`,
-    (p) => `${p.name} exits. The game continues without mercy.`,
-    (p) => `${p.name} left. More chips for us.`,
-    (p) => `Good riddance, ${p.name}. The table feels lighter.`,
-    (p) => `${p.name} is gone. Saved themselves from further embarrassment.`,
+    (p) => `${p.name} 离开了牌桌。`,
+    (p) => `${p.name} 收起筹码离席，牌局继续。`,
+    (p) => `${p.name} 已退出本桌。`,
   ],
   playerKicked: [
-    (p) => `${p.name} was kindly escorted out by the admin.`,
-    (p) => `Admin showed ${p.name} the door.`,
-    (p) => `${p.name} got the boot. Table justice.`,
-    (p) => `And it's curtains for ${p.name}.`,
+    (p) => `${p.name} 已被房主移出牌桌。`,
+    (p) => `房主将 ${p.name} 请离了房间。`,
   ],
   lobbyCreated: [
-    (p) => `${p.name} opens a new table. Fresh meat!`,
-    (p) => `A new arena is born. ${p.name} is the host.`,
-    (p) => `Welcome to ${p.name}'s table. Good luck!`,
-    (p) => `A new table for the hopeful. Let the misery begin.`,
-    (p) => `${p.name} created a lobby. Let's see who complains first.`,
+    (p) => `${p.name} 创建了新牌桌，扫码即可邀请好友入座！`,
+    (p) => `欢迎来到 ${p.name} 的德州扑克牌桌，祝各位手气长虹！`,
   ],
   gameStarted: [
-    () => `Shuffle up and deal! Let's make some poor decisions.`,
-    () => `Cards are in the air. May the odds be ever in your favour... or not.`,
-    () => `The first hand begins. Nerves of steel required.`,
-    () => `Dealer spreads the cards. Time to gamble.`,
-    () => `Time to separate the fish from the bait.`,
-    () => `Let the comedy of errors begin.`,
+    () => `洗牌发牌，本局正式开始！`,
+    () => `牌局开启，祝各位好运！`,
+    () => `新牌局发牌开始，请各位玩家注意盲注位置。`,
   ],
   handComplete: [
-    (p) => `${p.names} scoops ${p.winnings.toLocaleString()} chips with ${p.hand}. Beginner's luck?`,
-    (p) => `${p.hand}! ${p.names} rakes in ${p.winnings.toLocaleString()}. Tell us how you did it.`,
-    (p) => `With ${p.hand}, ${p.names} proves that fortune favours the brave.`,
-    (p) => `${p.names} drags the pot — ${p.winnings.toLocaleString()}. The rich get richer.`,
-    (p) => `${p.hand} does the job. ${p.names} collects ${p.winnings.toLocaleString()}.`,
-    (p) => `${p.names} wins ${p.winnings.toLocaleString()} with ${p.hand}. That's how it's done.`,
-    (p) => `Boom! ${p.names} takes it down — ${p.hand} for ${p.winnings.toLocaleString()}.`,
-    (p) => `Even a blind squirrel finds a nut sometimes. ${p.names} wins.`,
-    (p) => `${p.names} actually won. Did anyone see that coming?`,
+    (p) => {
+      const handZh = translateHandName(p.hand);
+      const isSplit = String(p.names || '').includes(', ');
+      if (isSplit) {
+        return `平分底池！${p.names} 凭「${handZh}」共瓜分 ${p.winnings.toLocaleString()} 筹码。`;
+      }
+      return `${p.names} 凭「${handZh}」拿下底池，赢得 ${p.winnings.toLocaleString()} 筹码！`;
+    },
+    (p) => {
+      const handZh = translateHandName(p.hand);
+      const isSplit = String(p.names || '').includes(', ');
+      if (isSplit) {
+        return `平分底池！${p.names} 以「${handZh}」平分 ${p.winnings.toLocaleString()} 筹码。`;
+      }
+      return `精彩对决！${p.names} 以「${handZh}」收入 ${p.winnings.toLocaleString()} 筹码。`;
+    },
   ],
   fold: [
-    (p) => `${p.name} mucks like a pro.`,
-    (p) => `${p.name} folds faster than a cheap suit.`,
-    (p) => `${p.name} decides it's not worth the pain.`,
-    (p) => `${p.name} bails out. Live to fight another hand.`,
-    (p) => `${p.name} throws it away. Discretion is the better part of valour.`,
-    (p) => `Fold! ${p.name} wants no part of this.`,
-    (p) => `${p.name} retreats. Even a scared rabbit lasts longer.`,
-    (p) => `${p.name} folds. You could have won with that, just kidding.`,
+    (p) => `${p.name} 选择弃牌。`,
+    (p) => `${p.name} 盖牌放弃本手。`,
+    (p) => `${p.name} 弃牌观望。`,
   ],
   check: [
-    (p) => `${p.name} taps the felt. Living dangerously with a check.`,
-    (p) => `${p.name} checks. No guts, no glory.`,
-    (p) => `Check from ${p.name}. Playing it cool.`,
-    (p) => `${p.name} checks. Let's see another card.`,
-    (p) => `Weakness detected — ${p.name} checks.`,
-    (p) => `${p.name} checks. Praying for a free card?`,
+    (p) => `${p.name} 过牌。`,
+    (p) => `${p.name} 敲桌过牌，继续观察。`,
   ],
   call: [
-    (p) => `${p.name} calls ${p.amount.toLocaleString()}. That's the spirit!`,
-    (p) => `${p.name} matches the bet. Good luck, you'll need it.`,
-    (p) => `${p.name} puts in ${p.amount.toLocaleString()}. The plot thickens.`,
-    (p) => `${p.name} calls. Hope those cards are worth it.`,
-    (p) => `${p.name} throws away ${p.amount.toLocaleString()} on that hand. Bold move, Cotton.`,
-    (p) => `${p.name} calls. Might as well tip the dealer.`,
+    (p) => `${p.name} 跟注 ${Number(p.amount || 0).toLocaleString()}。`,
+    (p) => `${p.name} 跟进 ${Number(p.amount || 0).toLocaleString()} 筹码。`,
+  ],
+  bet: [
+    (p) => `${p.name} 下注 ${Number(p.amount || 0).toLocaleString()}。`,
+    (p) => `${p.name} 率先下注 ${Number(p.amount || 0).toLocaleString()} 筹码。`,
   ],
   raise: [
-    (p) => `${p.name} raises to ${p.amount.toLocaleString()}. Big move, let's see if it pays off.`,
-    (p) => `${p.name} puts ${p.amount.toLocaleString()} more on the line. Confidence or bluff?`,
-    (p) => `Raise! ${p.name} makes it ${p.amount.toLocaleString()}. Someone's feeling brave.`,
-    (p) => `${p.name} bumps it up to ${p.amount.toLocaleString()}. The pressure mounts.`,
-    (p) => `${p.name} increases the stakes — ${p.amount.toLocaleString()} to go.`,
-    (p) => `Raising with garbage? ${p.name} just made it ${p.amount.toLocaleString()}.`,
-    (p) => `${p.name} raises. Trying to buy respect?`,
+    (p) => `${p.name} 加注至 ${Number(p.amount || 0).toLocaleString()}！`,
+    (p) => `${p.name} 强硬加注至 ${Number(p.amount || 0).toLocaleString()} 筹码。`,
   ],
   allin: [
-    (p) => `${p.name} shoves all-in for ${p.amount.toLocaleString()}! All or nothing!`,
-    (p) => `ALL IN! ${p.name} risks it all for ${p.amount.toLocaleString()}. Heart rate spiking.`,
-    (p) => `${p.name} pushes the stack — ${p.amount.toLocaleString()} chips. This is it!`,
-    (p) => `${p.name} goes all-in. Sweat check!`,
-    (p) => `${p.name} empties the clip — ${p.amount.toLocaleString()} in the middle.`,
-    (p) => `Desperation shove! ${p.name} bets everything.`,
-    (p) => `${p.name} says goodbye to ${p.amount.toLocaleString()} chips. All in!`,
+    (p) => `全下 (All-in)！${p.name} 推出全部 ${Number(p.amount || 0).toLocaleString()} 筹码！`,
+    (p) => `${p.name} 果断全下 (All-in)，压上 ${Number(p.amount || 0).toLocaleString()} 筹码！`,
   ],
   sideBetPlaced: [
-    (p) => `${p.bettor} bets ${p.amount.toLocaleString()} on ${p.target}. Side action, the real gamble.`,
-    (p) => `Side bet: ${p.bettor} thinks ${p.target} will win. We'll see.`,
-    (p) => `${p.bettor} backs ${p.target} with ${p.amount.toLocaleString()}. Loyalty or stupidity?`,
-    (p) => `Another side bet from ${p.bettor}. Donating chips to the cause.`,
-    (p) => `${p.bettor} throws ${p.amount.toLocaleString()} on ${p.target}. Let's hope luck exists.`,
+    (p) => `${p.bettor} 外围竞猜下注 ${Number(p.amount || 0).toLocaleString()}，看好 ${p.target} 胜出。`,
   ],
   sideBetWin: [
-    (p) => `Side bet cashes! ${p.bettor} pockets ${(p.amount + p.profit).toLocaleString()} on ${p.target}. Maybe they're psychic.`,
-    (p) => `${p.bettor} wins ${(p.amount + p.profit).toLocaleString()} from the side bet. Winner winner!`,
-    (p) => `Side bet pays off for ${p.bettor}. Even a broken clock is right twice a day.`,
+    (p) => `外围竞猜命中！${p.bettor} 看好 ${p.target} 赢得 ${(p.amount + p.profit).toLocaleString()} 筹码。`,
   ],
   sideBetRefund: [
-    (p) => `${p.bettor}'s side bet of ${p.amount.toLocaleString()} is refunded — opponent chickened out.`,
-    (p) => `The fold saves ${p.bettor}'s side bet. ${p.amount.toLocaleString()} returned.`,
-    (p) => `${p.bettor} gets a refund. Lucky escape.`,
+    (p) => `对手弃牌，${p.bettor} 的外围竞猜 ${Number(p.amount || 0).toLocaleString()} 筹码已原路退回。`,
   ],
   achievementEarned: [
-    (p) => `🏆 ${p.player} earned "${p.name}" — ${p.desc}. Bragging rights activated.`,
-    (p) => `Achievement unlocked: ${p.name}. ${p.player} is slightly less terrible.`,
+    (p) => `🏆 ${p.player} 解锁成就「${p.name}」— ${p.desc}`,
   ],
   pause: [
-    (p) => `${p.name} paused the game. Time for a snack break.`,
-    (p) => `Break time! ${p.name} hit pause.`,
-    (p) => `⏸️ ${p.name} stops the clock. Coffee run?`,
-    (p) => `${p.name} paused. Probably checking their bankroll.`,
+    (p) => `⏸️ ${p.name} 暂停了牌局。`,
   ],
   resume: [
-    (p) => `${p.name} resumes the action. Chop chop!`,
-    (p) => `And we're back! ${p.name} restarts the clock.`,
-    (p) => `▶️ ${p.name} says game on.`,
-    (p) => `${p.name} resumes. More bad decisions incoming.`,
+    (p) => `▶️ ${p.name} 恢复了牌局，继续行动！`,
   ],
   reset: [
-    (p) => `Table reset by ${p.name}. Everyone starts equal... again.`,
-    (p) => `${p.name} cleaned the slate. Fresh chips for all.`,
-    (p) => `${p.name} hit reset. Someone must have been losing.`,
+    (p) => `${p.name} 重置了牌桌，所有玩家筹码与积分已归零重来。`,
   ],
   sitIn: [
-    (p) => `${p.name} buys in. Let's see if their wallet matches their mouth.`,
-    (p) => `${p.name} joins the game. Chips loaded.`,
-    (p) => `${p.name} takes a seat. The game grows.`,
-    (p) => `Fresh blood! ${p.name} sits down.`,
-    (p) => `${p.name} sits in. Get the chips ready to donate.`,
+    (p) => `${p.name} 已入座牌桌，筹码就绪。`,
+    (p) => `${p.name} 坐上牌桌，准备开战！`,
   ],
   communityFlop: [
-    () => `Dealer spreads the flop. Three cards, endless possibilities.`,
-    () => `Flop! The board begins to tell a story.`,
-    () => `The flop reveals who the real donkeys are.`,
+    () => `发翻牌圈（三张公共牌）。`,
   ],
   communityTurn: [
-    () => `The turn burns and turns. Things are heating up.`,
-    () => `Turn card. Now we're getting somewhere.`,
-    () => `The turn of pain.`,
+    () => `发转牌圈（第四张公共牌）。`,
   ],
   communityRiver: [
-    () => `River! Last chance to cry.`,
-    () => `The river completes the board. All over.`,
-    () => `The river of tears.`,
+    () => `发河牌圈（第五张公共牌），决胜时刻！`,
   ],
 };
 
@@ -164,7 +111,7 @@ export function getDealerMessage(event, params = {}) {
   if (typeof fn !== 'function') return null;
   try {
     return fn(params);
-  } catch (e) {
+  } catch {
     return null;
   }
 }

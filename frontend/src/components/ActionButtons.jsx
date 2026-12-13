@@ -35,7 +35,7 @@ export default function ActionButtons({
     return (
       <div className="fixed bottom-4 right-4 z-50">
         <button className="action-btn action-btn--reveal" onClick={onReveal}>
-          <IconEye size={15} /> Show Cards
+          <IconEye size={15} /> 亮牌
         </button>
       </div>
     );
@@ -43,6 +43,7 @@ export default function ActionButtons({
 
   if (!myTurn) return null;
 
+  const isBet = toCall === 0;
   const clamp = (v) => Math.min(Math.max(Math.floor(v), minRaiseAmount), playerChips);
 
   const parseRaiseAmount = () => {
@@ -53,15 +54,22 @@ export default function ActionButtons({
   };
 
   const presets = [
-    { label: 'Min', value: minRaiseAmount },
-    { label: '25%', value: currentPot * 0.25 },
-    { label: '50%', value: currentPot * 0.5 },
-    { label: 'Pot', value: currentPot },
-    { label: 'Max', value: playerChips },
+    { label: '1/3池', value: Math.round(currentPot / 3), isAllIn: false },
+    { label: '1/2池', value: Math.round(currentPot / 2), isAllIn: false },
+    { label: '3/4池', value: Math.round(currentPot * 0.75), isAllIn: false },
+    { label: '满池', value: currentPot, isAllIn: false },
+    { label: 'All-in', value: playerChips, isAllIn: true },
   ];
 
   const commitRaise = () => {
-    onRaise(parseRaiseAmount());
+    const selectedTotal = parseRaiseAmount();
+    if (selectedTotal >= playerChips) {
+      onAllIn();
+      setRaiseOpen(false);
+      return;
+    }
+    const raiseIncrement = Math.max(minRaise, selectedTotal - toCall);
+    onRaise(raiseIncrement);
     setRaiseOpen(false);
   };
 
@@ -72,13 +80,15 @@ export default function ActionButtons({
   };
 
   const sliderStep = Math.max(1, minRaise);
+  const parsedVal = parseRaiseAmount();
+  const isSelectedAllIn = parsedVal >= playerChips;
 
   return (
     <div className="fixed bottom-4 right-4 z-50 flex flex-col items-end gap-2">
       {raiseOpen && (
         <div className="raise-panel animate-fadeIn">
           <div className="raise-panel-header">
-            <span className="raise-panel-label">Raise to</span>
+            <span className="raise-panel-label">{isBet ? '下注金额' : '加注投入'}</span>
             <input
               type="text"
               inputMode="numeric"
@@ -96,7 +106,7 @@ export default function ActionButtons({
             min={minRaiseAmount}
             max={Math.max(playerChips, minRaiseAmount)}
             step={sliderStep}
-            value={parseRaiseAmount()}
+            value={parsedVal}
             onChange={(e) => setRaiseAmountStr(e.target.value)}
           />
 
@@ -104,49 +114,58 @@ export default function ActionButtons({
             {presets.map((p) => (
               <button
                 key={p.label}
+                type="button"
                 className="raise-chip"
-                onClick={() => setRaiseAmountStr(String(clamp(p.value)))}
+                onClick={() => setRaiseAmountStr(String(p.isAllIn ? playerChips : clamp(p.value)))}
               >
                 {p.label}
               </button>
             ))}
           </div>
 
-          <button className="action-btn action-btn--raise w-full" onClick={commitRaise}>
-            <IconCheck size={14} /> Confirm {formatAmount(parseRaiseAmount())}
+          <button
+            type="button"
+            className={`action-btn ${isSelectedAllIn ? 'action-btn--allin' : 'action-btn--raise'} w-full`}
+            onClick={commitRaise}
+          >
+            <IconCheck size={14} />{' '}
+            {isSelectedAllIn
+              ? `全下 (All-in) ${formatAmount(playerChips)}`
+              : `确认${isBet ? '下注' : '加注'} ${formatAmount(parsedVal)}`}
           </button>
         </div>
       )}
 
       <div className="action-bar">
-        <button className="action-btn action-btn--fold" onClick={onFold}>
-          <IconX size={13} /> Fold
+        <button type="button" className="action-btn action-btn--fold" onClick={onFold}>
+          <IconX size={13} /> 弃牌
         </button>
 
         {showCheck && (
-          <button className="action-btn action-btn--check" onClick={onCheck}>
-            <IconCheck size={15} /> Check
+          <button type="button" className="action-btn action-btn--check" onClick={onCheck}>
+            <IconCheck size={15} /> 过牌
           </button>
         )}
 
         {canCall && (
-          <button className="action-btn action-btn--call" onClick={onCall}>
-            <IconCheck size={15} /> Call
-            <span className="action-amount">{formatAmount(toCall)}</span>
+          <button type="button" className="action-btn action-btn--call" onClick={onCall}>
+            <IconCheck size={15} /> 跟注
+            <span className="action-amount">{formatAmount(Math.min(toCall, playerChips))}</span>
           </button>
         )}
 
         <button
+          type="button"
           className="action-btn action-btn--raise"
           onClick={toggleRaisePanel}
           disabled={!canRaise}
         >
-          <IconArrowUp size={14} /> Raise
+          <IconArrowUp size={14} /> {isBet ? '下注' : '加注'}
         </button>
 
         {canAllIn && (
-          <button className="action-btn action-btn--allin" onClick={onAllIn}>
-            <IconZap size={14} /> All-in
+          <button type="button" className="action-btn action-btn--allin" onClick={onAllIn}>
+            <IconZap size={14} /> 全下 (All-in)
             <span className="action-amount">{formatAmount(playerChips)}</span>
           </button>
         )}

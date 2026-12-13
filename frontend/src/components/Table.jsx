@@ -52,11 +52,14 @@ export default function Table({
           />
 
           <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center gap-1.5 z-10">
-            <div className="pot-chip-stack">
+            <div className="pot-chip-stack flex flex-col items-center">
+              <span className="text-[10px] font-semibold tracking-wider mb-0.5" style={{ color: 'var(--accent)' }}>
+                主池底池
+              </span>
               <ChipStack amount={gameState.totalPot} />
             </div>
             <div
-              className="flex gap-2.5 p-3 rounded-2xl backdrop-blur-sm"
+              className="flex gap-1.5 sm:gap-2.5 p-2 sm:p-3 rounded-2xl backdrop-blur-sm"
               style={{
                 background: 'var(--pot-bg)',
                 border: '1px solid var(--panel-border)',
@@ -69,8 +72,8 @@ export default function Table({
                 </div>
               ))}
               {gameState.communityCards.length === 0 && (
-                <div className="text-xs tracking-[0.3em] uppercase py-3 px-2" style={{ color: 'var(--text-muted)' }}>
-                  Waiting for deal
+                <div className="text-xs tracking-[0.2em] py-3 px-2 whitespace-nowrap" style={{ color: 'var(--text-muted)' }}>
+                  等待发牌
                 </div>
               )}
             </div>

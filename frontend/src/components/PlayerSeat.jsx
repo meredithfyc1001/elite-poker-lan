@@ -4,12 +4,7 @@ import HandInfo from './HandInfo.jsx';
 import TimerRing from './TimerRing.jsx';
 import GameContext from '../context/GameContext';
 import { IconCrown, IconX } from './icons.jsx';
-
-function formatChips(amount) {
-  if (amount >= 1000000) return (amount / 1000000).toFixed(1).replace(/\.0$/, '') + 'M';
-  if (amount >= 1000) return (amount / 1000).toFixed(1).replace(/\.0$/, '') + 'K';
-  return amount.toString();
-}
+import { formatChips, translateActionBadge } from '../utils/i18n.js';
 
 const PlayerSeat = React.memo(function PlayerSeat({ p, idx, pos }) {
   const {
@@ -71,7 +66,7 @@ const PlayerSeat = React.memo(function PlayerSeat({ p, idx, pos }) {
 
   const lastActionType = p.lastAction?.type;
   const actionLabel = lastActionType
-    ? `${lastActionType.toUpperCase()}${p.lastAction.amount > 0 ? ` ${formatChips(p.lastAction.amount)}` : ''}`
+    ? `${translateActionBadge(lastActionType)}${p.lastAction.amount > 0 ? ` ${formatChips(p.lastAction.amount)}` : ''}`
     : null;
   const actionColor =
     lastActionType === 'fold' ? '#f08080'
@@ -95,9 +90,9 @@ const PlayerSeat = React.memo(function PlayerSeat({ p, idx, pos }) {
       )}
       <div className="relative">
         {isWinner && (
-          <div className="absolute -top-12 left-1/2 -translate-x-1/2 whitespace-nowrap z-30 pointer-events-none">
-            <div className="font-black text-2xl drop-shadow-lg winner-themed" style={{ color: 'var(--winner-text)' }}>
-              WINNER
+          <div className="absolute -top-10 left-1/2 -translate-x-1/2 whitespace-nowrap z-30 pointer-events-none">
+            <div className="font-black text-lg sm:text-2xl drop-shadow-lg winner-themed" style={{ color: 'var(--winner-text)' }}>
+              本局赢家
             </div>
           </div>
         )}
@@ -131,38 +126,40 @@ const PlayerSeat = React.memo(function PlayerSeat({ p, idx, pos }) {
           {/* Name row */}
           <div className="flex items-center justify-center gap-1 px-0.5">
             <span className="text-[9px] font-bold shrink-0" style={{ color: 'var(--text-muted)' }}>#{idx + 1}</span>
-            <span className="text-sm font-bold truncate max-w-[88px]" style={{ color: 'var(--text-primary)' }}>{p.name}</span>
+            <span className="text-sm font-bold truncate max-w-[82px]" style={{ color: 'var(--text-primary)' }}>{p.name}</span>
             {gameState?.adminId === p.id && (
-              <span className="shrink-0" title="Admin" style={{ color: 'var(--accent)', display: 'flex' }}>
+              <span className="shrink-0" title="房主" style={{ color: 'var(--accent)', display: 'flex' }}>
                 <IconCrown size={12} />
               </span>
             )}
             {isSB && (
               <span
-                className="text-[9px] font-bold px-1 py-px rounded-full shrink-0"
+                className="text-[9px] font-bold px-1 py-px rounded-full shrink-0 whitespace-nowrap"
                 style={{ background: 'rgba(96,165,250,0.18)', color: '#93c5fd', border: '1px solid rgba(96,165,250,0.4)' }}
+                title="小盲"
               >
-                SB
+                小盲
               </span>
             )}
             {isBB && (
               <span
-                className="text-[9px] font-bold px-1 py-px rounded-full shrink-0"
+                className="text-[9px] font-bold px-1 py-px rounded-full shrink-0 whitespace-nowrap"
                 style={{ background: 'rgba(248,113,113,0.16)', color: '#fca5a5', border: '1px solid rgba(248,113,113,0.4)' }}
+                title="大盲"
               >
-                BB
+                大盲
               </span>
             )}
             {isAdmin && !isSelf && (
               <button
                 onClick={(e) => {
                   e.stopPropagation();
-                  if (window.confirm(`Kick ${p.name} from the table?`)) {
+                  if (window.confirm(`确定将 ${p.name} 移出牌桌吗？`)) {
                     sendWs({ type: 'kickPlayer', targetId: p.id });
                   }
                 }}
                 className="text-red-400 hover:text-red-300 shrink-0"
-                title="Kick player"
+                title="移出玩家"
               >
                 <IconX size={11} />
               </button>
@@ -173,20 +170,27 @@ const PlayerSeat = React.memo(function PlayerSeat({ p, idx, pos }) {
             <span className="text-xs font-mono font-semibold" style={{ color: '#5fd08a' }}>{formatChips(p.chips)}</span>
             {p.folded ? (
               <span
-                className="text-[9px] font-bold px-1.5 py-px rounded-full tracking-wider"
+                className="text-[10px] font-bold px-1.5 py-px rounded-full whitespace-nowrap"
                 style={{ background: 'rgba(220,70,70,0.18)', color: '#f08080', border: '1px solid rgba(220,70,70,0.4)' }}
               >
-                FOLD
+                弃牌
               </span>
             ) : p.isAllIn ? (
               <span
-                className="text-[9px] font-bold px-1.5 py-px rounded-full tracking-wider animate-pulse"
+                className="text-[10px] font-bold px-1.5 py-px rounded-full animate-pulse whitespace-nowrap"
                 style={{ background: 'rgba(240,130,40,0.18)', color: '#f5a860', border: '1px solid rgba(240,130,40,0.45)' }}
               >
-                ALL IN
+                全下
+              </span>
+            ) : isReady ? (
+              <span
+                className="text-[10px] font-bold px-1.5 py-px rounded-full whitespace-nowrap"
+                style={{ background: 'rgba(46,204,113,0.18)', color: '#5fd08a', border: '1px solid rgba(46,204,113,0.4)' }}
+              >
+                已准备
               </span>
             ) : actionLabel ? (
-              <span className="text-[10px] font-bold tracking-wide" style={{ color: actionColor }}>
+              <span className="text-[10px] font-bold whitespace-nowrap" style={{ color: actionColor }}>
                 {actionLabel}
               </span>
             ) : null}
@@ -207,10 +211,10 @@ const PlayerSeat = React.memo(function PlayerSeat({ p, idx, pos }) {
           </div>
           {(gameState?.handInProgress || gameState?.firstHandStarted) && gameState?.dealerIndex === p.id && (
             <div
-              className="absolute -bottom-2 left-1/2 -translate-x-1/2 text-[9px] px-2.5 py-px rounded-full shadow font-bold tracking-widest"
+              className="absolute -bottom-2.5 left-1/2 -translate-x-1/2 text-[10px] px-2.5 py-px rounded-full shadow font-bold whitespace-nowrap"
               style={{ background: 'var(--button-primary)', color: '#10131c' }}
             >
-              DEALER
+              庄家
             </div>
           )}
           {showdownActive && !p.isSpectator && (

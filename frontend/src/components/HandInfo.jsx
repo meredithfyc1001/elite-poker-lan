@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import { calculateEquity, getBestHandName, getRelativeStrength } from '../utils/equity.js';
+import { translateHandName } from '../utils/i18n.js';
 
 export default function HandInfo({
   holeCards,
@@ -42,25 +43,27 @@ export default function HandInfo({
 
   return (
     <div
-      className="mt-2 text-xs text-white space-y-1"
+      className="mt-1.5 text-[10px] sm:text-xs text-white space-y-1"
       style={{
         backgroundColor: 'var(--handinfo-bg)',
         border: '1px solid var(--handinfo-border)',
-        borderRadius: '0.75rem',
-        padding: '0.5rem',
+        borderRadius: '0.625rem',
+        padding: '0.35rem 0.5rem',
       }}
     >
-      <div>
-        <span className="text-gray-400">{playerName}: </span>
-        <span className="font-bold">{handName || '...'}</span>
+      <div className="flex items-center justify-between gap-1">
+        <span className="truncate text-gray-300">{playerName}</span>
+        <span className="font-bold whitespace-nowrap" style={{ color: 'var(--accent)' }}>
+          {handName ? translateHandName(handName) : '...'}
+        </span>
       </div>
       {displayPercent !== null && (
         <div>
-          <div className="flex justify-between">
-            <span>{simpleStrength ? 'Strength' : 'Win'}</span>
-            <span>{displayPercent}%</span>
+          <div className="flex justify-between text-[10px]">
+            <span>{simpleStrength ? '相对牌力' : '胜率'}</span>
+            <span className="font-mono font-semibold">{displayPercent}%</span>
           </div>
-          <div className="w-full h-2 bg-gray-800 rounded-full overflow-hidden">
+          <div className="w-full h-1.5 bg-gray-800 rounded-full overflow-hidden mt-0.5">
             <div
               className="h-full transition-all duration-500"
               style={{

@@ -38,7 +38,7 @@ export class LobbyManager {
       game,
       adminId,
       settings: {
-        name: settings.name || 'New Table',
+        name: settings.name || '德州扑克牌桌',
         description: settings.description || '',
         password: settings.password || null,
         startingChips: Math.min(parseInt(settings.startingChips) || DEFAULT_STARTING_CHIPS, MAX_STARTING_CHIPS),
@@ -56,6 +56,7 @@ export class LobbyManager {
     lobby.game.startingChips = lobby.settings.startingChips;
     lobby.game.mode = lobby.settings.mode;
     lobby.game.adminId = adminId;
+    lobby.game.lobbyName = lobby.settings.name;
     this.lobbies.set(lobbyId, lobby);
     this.lobbyChat.set(lobbyId, []);
     return lobbyId;
@@ -114,20 +115,20 @@ export class LobbyManager {
 
   joinLobby(lobbyId, playerId, playerName, password = null) {
     const lobby = this.lobbies.get(lobbyId);
-    if (!lobby) return { success: false, code: 'LOBBY_NOT_FOUND', message: 'Lobby not found' };
-    if (lobby.players.has(playerId)) return { success: false, code: 'ALREADY_IN_LOBBY', message: 'Already in this lobby' };
+    if (!lobby) return { success: false, code: 'LOBBY_NOT_FOUND', message: '房间不存在或已解散' };
+    if (lobby.players.has(playerId)) return { success: false, code: 'ALREADY_IN_LOBBY', message: '你已在该房间中' };
     if (lobby.settings.password && lobby.settings.password !== password) {
-      return { success: false, code: 'INVALID_PASSWORD', message: 'Invalid password' };
+      return { success: false, code: 'INVALID_PASSWORD', message: '房间密码错误' };
     }
 
     const nameExists = Array.from(lobby.players.values()).some(p => p.name.toLowerCase() === playerName.toLowerCase());
     if (nameExists) {
-      return { success: false, message: 'A player with this name is already in the lobby' };
+      return { success: false, message: '房间内已有同名玩家，请更换昵称' };
     }
 
     if (lobby.players.size >= MAX_PLAYERS) {
       addToWaitlist(lobby, playerId, playerName);
-      return { success: false, message: 'Lobby full. Added to waiting list.', waitlisted: true };
+      return { success: false, message: '房间已满，已为你加入候补队列', waitlisted: true };
     }
 
     const player = new Player(playerId, playerName);
@@ -158,16 +159,17 @@ export class LobbyManager {
 
   kickPlayer(lobbyId, targetPlayerId, requesterId) {
     const lobby = this.lobbies.get(lobbyId);
-    if (!lobby) return { success: false, message: 'Lobby not found' };
-    if (lobby.adminId !== requesterId) return { success: false, message: 'Only admin can kick' };
+    if (!lobby) return { success: false, message: '房间不存在或已解散' };
+    if (lobby.adminId !== requesterId) return { success: false, message: '仅房主可以移出玩家' };
+    const targetName = lobby.players.get(targetPlayerId)?.name || '该玩家';
     this.leaveLobby(lobbyId, targetPlayerId);
-    return { success: true };
+    return { success: true, targetName };
   }
 
   setPassword(lobbyId, password, requesterId) {
     const lobby = this.lobbies.get(lobbyId);
-    if (!lobby) return { success: false, message: 'Lobby not found' };
-    if (lobby.adminId !== requesterId) return { success: false, message: 'Only admin can change password' };
+    if (!lobby) return { success: false, message: '房间不存在或已解散' };
+    if (lobby.adminId !== requesterId) return { success: false, message: '仅房主可以修改房间密码' };
     lobby.settings.password = password || null;
     return { success: true };
   }

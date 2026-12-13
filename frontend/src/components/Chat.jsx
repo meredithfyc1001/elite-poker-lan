@@ -1,71 +1,30 @@
-import React, { useState, useRef, useEffect, useCallback } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import ReactDOM from 'react-dom';
-import { IconChevronDown, IconSend } from './icons.jsx';
+import { IconChevronDown, IconSend, IconX } from './icons.jsx';
 
 const QUICK_CHATS = [
-  { text: 'Nice hand' },
-  { text: 'Wow' },
-  { text: 'Sorry' },
-  { text: 'LOL' },
-  { text: 'Angry' },
-  { text: 'Unlucky' },
-  { text: 'Hmm...' },
-  { text: 'Seriously?' },
-  { text: 'All in' },
-  { text: 'Fold faster' },
-  { text: 'What a bluff' },
-  { text: 'Nice catch' },
-  { text: 'Take my chips' },
-  { text: 'Good luck' },
-  { text: 'I saw that' },
-  { text: 'Same again' },
-  { text: 'Hello' },
-  { text: 'Good game' },
-  { text: 'Good luck all' },
-  { text: 'Well played' },
-  { text: 'Respect' },
-  { text: 'Bring it on' },
-  { text: 'On fire' },
-  { text: 'Cold deck' },
+  { text: '好牌！' },
+  { text: '厉害！' },
+  { text: '不好意思' },
+  { text: '哈哈哈哈' },
+  { text: '手气真背' },
+  { text: '让我想想...' },
+  { text: '真的假的？' },
+  { text: '全下了！' },
+  { text: '快点行动' },
+  { text: '这是偷鸡吧？' },
+  { text: '好跟注！' },
+  { text: '筹码给你了' },
+  { text: '祝各位好运' },
+  { text: '我看穿你了' },
+  { text: '再来一局' },
+  { text: '打得漂亮' },
 ];
 
-export default function Chat({ messages, playerName, onSendMessage }) {
+export default function Chat({ messages, playerName, onSendMessage, onClose = null }) {
   const [input, setInput] = useState('');
-  const [isVisible, setIsVisible] = useState(true);
-  const [hovered, setHovered] = useState(false);
   const [quickChatOpen, setQuickChatOpen] = useState(false);
-  const hideTimerRef = useRef(null);
   const messagesEndRef = useRef(null);
-
-  const startHideTimer = useCallback(() => {
-    if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
-    hideTimerRef.current = setTimeout(() => {
-      if (!hovered) setIsVisible(false);
-    }, 3000);
-  }, [hovered]);
-
-  const cancelHideTimer = useCallback(() => {
-    if (hideTimerRef.current) {
-      clearTimeout(hideTimerRef.current);
-      hideTimerRef.current = null;
-    }
-    setIsVisible(true);
-  }, []);
-
-  const resetActivity = useCallback(() => {
-    cancelHideTimer();
-    startHideTimer();
-  }, [cancelHideTimer, startHideTimer]);
-
-  const handleMouseEnter = () => {
-    setHovered(true);
-    cancelHideTimer();
-  };
-
-  const handleMouseLeave = () => {
-    setHovered(false);
-    startHideTimer();
-  };
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -81,40 +40,24 @@ export default function Chat({ messages, playerName, onSendMessage }) {
         const msg = parts.slice(2).join(' ');
         onSendMessage({ type: 'private', targetName: target, message: msg });
         setInput('');
-        resetActivity();
         return;
       }
     }
     onSendMessage({ type: 'chat', message: text });
     setInput('');
-    resetActivity();
   };
 
   const sendQuickMessage = (text) => {
     onSendMessage({ type: 'chat', message: text });
-    resetActivity();
   };
 
-  const handleKeyPress = (e) => {
+  const handleKeyDown = (e) => {
     if (e.key === 'Enter') sendMessage();
   };
 
-  useEffect(() => {
-    startHideTimer();
-    return () => {
-      if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
-    };
-  }, [startHideTimer]);
-
-  useEffect(() => {
-    resetActivity();
-  }, [messages, resetActivity]);
-
   const chatElement = (
     <div
-      className={`fixed bottom-16 left-4 w-80 backdrop-blur-md rounded-xl flex flex-col shadow-2xl transition-all duration-300 ${
-        isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4 pointer-events-none'
-      }`}
+      className="fixed bottom-20 sm:bottom-16 left-3 sm:left-4 w-[min(20rem,calc(100vw-24px))] backdrop-blur-md rounded-xl flex flex-col shadow-2xl animate-fadeIn"
       style={{
         zIndex: 2147483647,
         isolation: 'isolate',
@@ -122,27 +65,33 @@ export default function Chat({ messages, playerName, onSendMessage }) {
         background: 'var(--panel-bg)',
         border: '1px solid var(--panel-border)',
       }}
-      onMouseEnter={handleMouseEnter}
-      onMouseLeave={handleMouseLeave}
     >
       <div
-        className="font-bold text-center py-1.5 text-xs cursor-pointer tracking-widest uppercase"
+        className="font-bold px-3 py-2 text-xs flex items-center justify-between tracking-wider"
         style={{ borderBottom: '1px solid var(--panel-border)', color: 'var(--accent)' }}
-        onClick={resetActivity}
       >
-        Table Chat
+        <span>牌桌聊天</span>
+        {onClose && (
+          <button
+            type="button"
+            onClick={onClose}
+            className="p-0.5 rounded hover:bg-white/10"
+            style={{ color: 'var(--text-muted)' }}
+            aria-label="关闭聊天"
+          >
+            <IconX size={14} />
+          </button>
+        )}
       </div>
-      <div className="h-48 overflow-y-auto p-2 text-xs space-y-1 settings-scroll">
+      <div className="h-44 sm:h-48 overflow-y-auto p-2.5 text-xs space-y-1.5 settings-scroll">
         {messages.map((msg, idx) => (
           <div
             key={idx}
             className={`${
               msg.isPrivate
-                ? 'bg-purple-900/60 text-purple-200 break-words px-1 py-0.5 rounded'
+                ? 'bg-purple-900/60 text-purple-200 break-words px-1.5 py-0.5 rounded'
                 : msg.sender === 'Dealer'
                 ? 'dealer-chat'
-                : msg.sender === playerName
-                ? ''
                 : ''
             } break-words`}
             style={
@@ -155,28 +104,37 @@ export default function Chat({ messages, playerName, onSendMessage }) {
           >
             {msg.isPrivate ? (
               <>
-                <span className="font-bold text-purple-400">
-                  {msg.sent ? `To ${msg.target}` : `From ${msg.sender}`}
-                </span>{' '}
+                <span className="font-bold text-purple-300">
+                  {msg.sent ? `私聊给 ${msg.target}` : `来自 ${msg.sender} 的私聊`}：
+                </span>
                 <span>{msg.text}</span>
               </>
             ) : (
               <>
-                {msg.sender !== 'Dealer' && <span className="font-bold" style={{ color: 'var(--accent)' }}>[{msg.sender}]</span>}{' '}
+                {msg.sender === 'Dealer' ? (
+                  <span className="font-bold" style={{ color: 'var(--accent)' }}>[荷官] </span>
+                ) : (
+                  <span className="font-bold" style={{ color: 'var(--accent)' }}>[{msg.sender}] </span>
+                )}
                 <span>{msg.text || msg.message}</span>
               </>
             )}
           </div>
         ))}
+        {messages.length === 0 && (
+          <div className="text-center py-6 text-[11px]" style={{ color: 'var(--text-muted)' }}>
+            暂无聊天记录，支持快捷发言或 /w 昵称 内容 私聊
+          </div>
+        )}
         <div ref={messagesEndRef} />
       </div>
 
       <div style={{ borderTop: '1px solid var(--panel-border)' }}>
         <div
-          className="flex items-center justify-between px-2 py-1 cursor-pointer transition-colors hover:bg-white/5"
+          className="flex items-center justify-between px-2.5 py-1.5 cursor-pointer transition-colors hover:bg-white/5"
           onClick={() => setQuickChatOpen(!quickChatOpen)}
         >
-          <span className="text-xs font-medium tracking-wide uppercase" style={{ color: 'var(--text-muted)' }}>Quick Chat</span>
+          <span className="text-xs font-medium" style={{ color: 'var(--text-muted)' }}>快捷发言</span>
           <span
             className="transition-transform duration-200"
             style={{ color: 'var(--text-muted)', transform: quickChatOpen ? 'rotate(180deg)' : 'rotate(0deg)', display: 'flex' }}
@@ -185,13 +143,13 @@ export default function Chat({ messages, playerName, onSendMessage }) {
           </span>
         </div>
         {quickChatOpen && (
-          <div className="px-2 pb-2">
-            <div className="grid grid-cols-4 gap-2">
+          <div className="px-2 pb-2 max-h-32 overflow-y-auto settings-scroll">
+            <div className="grid grid-cols-3 gap-1.5">
               {QUICK_CHATS.map((item) => (
                 <button
                   key={item.text}
                   onClick={() => sendQuickMessage(item.text)}
-                  className="chat-quick-btn flex items-center justify-center p-1.5 rounded-lg border text-xs font-medium"
+                  className="chat-quick-btn flex items-center justify-center px-1.5 py-1.5 rounded-lg border text-[11px] font-medium whitespace-nowrap truncate"
                   style={{ color: 'var(--text-primary)' }}
                 >
                   {item.text}
@@ -207,10 +165,9 @@ export default function Chat({ messages, playerName, onSendMessage }) {
           type="text"
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          onKeyPress={handleKeyPress}
-          onFocus={resetActivity}
-          placeholder="/w name msg"
-          className="flex-1 rounded-lg px-3 py-1 text-sm outline-none focus:ring-1"
+          onKeyDown={handleKeyDown}
+          placeholder="输入消息或 /w 昵称 私聊"
+          className="flex-1 min-w-0 rounded-lg px-2.5 py-1.5 text-xs sm:text-sm outline-none focus:ring-1"
           style={{
             background: 'rgba(255,255,255,0.05)',
             border: '1px solid var(--panel-border)',
@@ -220,14 +177,15 @@ export default function Chat({ messages, playerName, onSendMessage }) {
         />
         <button
           onClick={sendMessage}
-          className="flex items-center gap-1.5 px-3 py-1 rounded-lg text-sm font-bold transition-all hover:brightness-110"
+          className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all hover:brightness-110 shrink-0 whitespace-nowrap"
           style={{ background: 'var(--button-primary)', color: '#10131c' }}
         >
-          <IconSend size={13} /> Send
+          <IconSend size={13} /> 发送
         </button>
       </div>
     </div>
   );
 
-  return ReactDOM.createPortal(chatElement, document.getElementById('chat-root'));
+  const chatRoot = document.getElementById('chat-root');
+  return chatRoot ? ReactDOM.createPortal(chatElement, chatRoot) : chatElement;
 }

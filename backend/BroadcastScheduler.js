@@ -1,5 +1,6 @@
 // backend/BroadcastScheduler.js
 import { getDealerMessage } from './game/dealerMessages.js';
+import { translateHandName } from './utils/i18nZh.js';
 
 export class BroadcastScheduler {
   constructor(lobbyManager, clientRegistry, broadcastFns, timerUtils) {
@@ -43,10 +44,11 @@ export class BroadcastScheduler {
       if (state.winner && state.winner !== lastWinner) {
         this.timerUtils.stopTurnTimerBroadcast(lobbyId);
         this.lastWinnerMessageMap.set(lobbyId, state.winner);
+        const handZh = translateHandName(state.winner.handName);
         const msg = getDealerMessage('handComplete', {
           names: state.winner.names,
           winnings: state.winner.winnings,
-          hand: state.winner.handName
+          hand: handZh
         });
         if (msg) this.broadcastDealerMessage(lobbyId, msg);
 
@@ -65,7 +67,10 @@ export class BroadcastScheduler {
           }
         }
 
-        const historyEntry = `Hand: ${state.winner.handName} - Winner: ${state.winner.names} (Pot: ${state.winner.winnings})`;
+        const isSplit = String(state.winner.names || '').includes(', ');
+        const historyEntry = isSplit
+          ? `平分底池 · 牌型：${handZh} · 赢家：${state.winner.names}（底池 ${state.winner.winnings}）`
+          : `牌型：${handZh} · 赢家：${state.winner.names}（底池 ${state.winner.winnings}）`;
         this.lobbyManager.addHandHistory(lobbyId, historyEntry);
       }
 

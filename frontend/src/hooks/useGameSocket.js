@@ -117,7 +117,7 @@ export function useGameSocket(ws, soundEnabledRef) {
         });
         setTimeout(() => setSideBetWin(null), 4000);
       } else if (data.type === 'sitInSuccess') {
-        setSystemMessage('You are now in the game!');
+        setSystemMessage('你已成功入座！');
         setTimeout(() => setSystemMessage(null), 2000);
       }
     };

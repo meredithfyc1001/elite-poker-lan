@@ -28,12 +28,12 @@ import {
 import './styles/animations.css';
 
 const cardBackOptions = [
-  { id: 'classic', name: 'Midnight' },
-  { id: 'royal', name: 'Royal' },
-  { id: 'emerald', name: 'Emerald' },
-  { id: 'sapphire', name: 'Sapphire' },
-  { id: 'onyx', name: 'Onyx' },
-  { id: 'pearl', name: 'Pearl' },
+  { id: 'classic', name: '午夜经典' },
+  { id: 'royal', name: '皇室紫金' },
+  { id: 'emerald', name: '翡翠绿韵' },
+  { id: 'sapphire', name: '蓝宝石' },
+  { id: 'onyx', name: '黑曜石' },
+  { id: 'pearl', name: '珍珠白' },
 ];
 
 const ACTION_ANIMATION_WINDOW_MS = 5000;
@@ -122,12 +122,12 @@ export default function GameTable({
   );
 
   const themes = [
-    { id: 'midnight', name: 'Midnight Gold', swatch: 'linear-gradient(135deg, #0b0f1c 0%, #c9a227 100%)' },
-    { id: 'emerald', name: 'Emerald Royale', swatch: 'linear-gradient(135deg, #051d13 0%, #b08d3e 100%)' },
-    { id: 'crimson', name: 'Crimson Dynasty', swatch: 'linear-gradient(135deg, #17060b 0%, #caa04a 100%)' },
-    { id: 'frost', name: 'Arctic Frost', swatch: 'linear-gradient(135deg, #0a111c 0%, #9fb4c7 100%)' },
-    { id: 'neon', name: 'Neon Circuit', swatch: 'linear-gradient(135deg, #030509 0%, #2de2ff 55%, #b04df0 100%)' },
-    { id: 'aurora', name: 'Aurora', swatch: 'linear-gradient(135deg, #070512 0%, #8b5cf6 50%, #2dd4bf 100%)' },
+    { id: 'midnight', name: '午夜鎏金', swatch: 'linear-gradient(135deg, #0b0f1c 0%, #c9a227 100%)' },
+    { id: 'emerald', name: '翡翠皇家', swatch: 'linear-gradient(135deg, #051d13 0%, #b08d3e 100%)' },
+    { id: 'crimson', name: '绯红王朝', swatch: 'linear-gradient(135deg, #17060b 0%, #caa04a 100%)' },
+    { id: 'frost', name: '极地冰霜', swatch: 'linear-gradient(135deg, #0a111c 0%, #9fb4c7 100%)' },
+    { id: 'neon', name: '赛博霓虹', swatch: 'linear-gradient(135deg, #030509 0%, #2de2ff 55%, #b04df0 100%)' },
+    { id: 'aurora', name: '极光幻境', swatch: 'linear-gradient(135deg, #070512 0%, #8b5cf6 50%, #2dd4bf 100%)' },
   ];
 
   const sendWs = useCallback((msg) => {
@@ -483,10 +483,10 @@ export default function GameTable({
   if (!gameState)
     return (
       <GameContext.Provider value={contextValue}>
-        <div className="min-h-screen flex items-center justify-center" style={{ background: 'var(--bg-gradient)' }}>
+        <div className="min-h-[100dvh] flex items-center justify-center" style={{ background: 'var(--bg-gradient)' }}>
           <div className="flex flex-col items-center gap-3" style={{ color: 'var(--text-muted)' }}>
             <div className="animate-spin rounded-full h-8 w-8 border-2 border-t-transparent" style={{ borderColor: 'var(--accent)', borderTopColor: 'transparent' }} />
-            <span className="text-sm tracking-widest uppercase">Waiting</span>
+            <span className="text-sm tracking-widest">正在同步牌桌状态...</span>
           </div>
         </div>
       </GameContext.Provider>
@@ -522,7 +522,7 @@ export default function GameTable({
         <button
           onClick={handleChatToggle}
           className="fixed bottom-4 left-4 rounded-full shadow-lg flex items-center justify-center transition-all hover:brightness-110"
-          title={showChat ? 'Close chat' : 'Open chat'}
+          title={showChat ? '关闭聊天' : '打开聊天'}
           style={{
             zIndex: 70,
             width: '42px',
@@ -548,7 +548,7 @@ export default function GameTable({
                 className={`action-btn ${currentPlayer.ready ? 'action-btn--fold' : 'action-btn--call'}`}
               >
                 <IconCheck size={14} />
-                {currentPlayer.ready ? 'Cancel Ready' : 'Ready'}
+                {currentPlayer.ready ? '取消准备' : '准备就绪'}
               </button>
             </div>
           )}
@@ -572,7 +572,7 @@ export default function GameTable({
             <button
               onClick={() => setShowSettings(!showSettings)}
               className="rounded-full shadow-lg flex items-center justify-center transition-all hover:brightness-110"
-              title="Settings"
+              title="牌桌设置"
               style={{
                 width: '42px',
                 height: '42px',
@@ -675,7 +675,7 @@ export default function GameTable({
             onRaise={(amt) => handleAction('raise', amt)}
             onAllIn={() => handleAction('allin')}
             toCall={toCall}
-            minRaise={MIN_RAISE}
+            minRaise={gameState.minRaise || gameState.bigBlind || MIN_RAISE}
             playerChips={currentPlayer?.chips || 0}
             currentPot={gameState.totalPot}
             myTurn={myTurn && !isPaused}
@@ -693,6 +693,7 @@ export default function GameTable({
           sideBetWin={sideBetWin}
           achievementToast={achievementToast}
           showChat={showChat}
+          setShowChat={setShowChat}
           chatMessages={chatMessages}
           handleSendChat={handleSendChat}
           showHistory={showHistory}

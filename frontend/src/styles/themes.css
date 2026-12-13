@@ -23,8 +23,8 @@
    Shared tokens + full default variable set (:root fallback = midnight)
    -------------------------------------------------------------------------- */
 :root {
-  --font-body: 'Outfit', 'Segoe UI', system-ui, -apple-system, sans-serif;
-  --font-display: 'Cinzel', 'Georgia', serif;
+  --font-body: 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-display: 'PingFang SC', 'Microsoft YaHei', 'Songti SC', 'Noto Serif SC', 'Georgia', serif;
 
   --bg-gradient: radial-gradient(ellipse at 50% -10%, #17203a 0%, #0b0f1c 45%, #06080f 100%);
   --bg-solid: #06080f;

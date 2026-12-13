@@ -4,26 +4,26 @@ import { HandEvaluator } from './HandEvaluator.js';
 const ACHIEVEMENT_DEFINITIONS = [
   {
     id: 'royal_flush',
-    name: 'Royal Flush',
-    desc: 'Win a hand with a Royal Flush.',
+    name: '皇家同花顺',
+    desc: '凭皇家同花顺赢下一手牌。',
     condition: (game, p, stats) => stats.bestHand === 'Royal Flush' && !p.achievements.includes('royal_flush'),
   },
   {
     id: 'straight_flush',
-    name: 'Straight Flush',
-    desc: 'Win a hand with a Straight Flush.',
+    name: '同花顺',
+    desc: '凭同花顺赢下一手牌。',
     condition: (game, p, stats) => stats.bestHand === 'Straight Flush' && !p.achievements.includes('straight_flush'),
   },
   {
     id: 'quads',
-    name: 'Quad Damage',
-    desc: 'Win a hand with Four of a Kind.',
+    name: '四条霸主',
+    desc: '凭四条赢下一手牌。',
     condition: (game, p, stats) => stats.bestHand === 'Four of a Kind' && !p.achievements.includes('quads'),
   },
   {
     id: 'pocket_rockets',
-    name: 'American Airlines',
-    desc: 'Win a hand with Pocket Aces (AA).',
+    name: '口袋火箭',
+    desc: '手持口袋对 A (AA) 赢下一手牌。',
     condition: (game, p) => {
       const won = game.winner?.names?.includes(p.name);
       const isAA = p.holeCards?.length === 2 && p.holeCards[0].rank === 'A' && p.holeCards[1].rank === 'A';
@@ -32,8 +32,8 @@ const ACHIEVEMENT_DEFINITIONS = [
   },
   {
     id: 'seven_deuce',
-    name: 'The Worst Hand',
-    desc: 'Win a hand with 7-2 offsuit.',
+    name: '7-2 逆袭',
+    desc: '手持非同花 7-2 赢下一手牌。',
     condition: (game, p) => {
       const won = game.winner?.names?.includes(p.name);
       const cards = p.holeCards || [];
@@ -47,8 +47,8 @@ const ACHIEVEMENT_DEFINITIONS = [
   },
   {
     id: 'golden_duck',
-    name: 'Golden Duck',
-    desc: 'Win 25 hands with Pocket Deuces.',
+    name: '黄金对二',
+    desc: '手持口袋对 2 累计赢下 25 手牌。',
     condition: (game, p) => {
       const count = game.achCounters?.pocket2sWins?.[p.id] || 0;
       return count >= 25 && !p.achievements.includes('golden_duck');
@@ -56,8 +56,8 @@ const ACHIEVEMENT_DEFINITIONS = [
   },
   {
     id: 'suicide_king',
-    name: 'Suicide King',
-    desc: 'Win a hand with the King of Hearts (K♥) in your hole cards.',
+    name: '红桃老 K',
+    desc: '底牌包含红桃 K (K♥) 并赢下一手牌。',
     condition: (game, p) => {
       const won = game.winner?.names?.includes(p.name);
       const hasKH = p.holeCards?.some(c => c.rank === 'K' && c.suit === '♥');
@@ -66,8 +66,8 @@ const ACHIEVEMENT_DEFINITIONS = [
   },
   {
     id: 'one_eyed_jack',
-    name: 'One-Eyed Jack',
-    desc: 'Win a hand with a One-Eyed Jack (J♠ or J♥) in your hole cards.',
+    name: '独眼杰克',
+    desc: '底牌包含黑桃 J 或红桃 J 并赢下一手牌。',
     condition: (game, p) => {
       const won = game.winner?.names?.includes(p.name);
       const hasOEJ = p.holeCards?.some(c => c.rank === 'J' && (c.suit === '♠' || c.suit === '♥'));
@@ -76,8 +76,8 @@ const ACHIEVEMENT_DEFINITIONS = [
   },
   {
     id: 'dead_mans_hand',
-    name: 'Dead Man\'s Hand',
-    desc: 'Win a hand with Aces and Eights (two pair, Aces over Eights).',
+    name: '经典两对 A-8',
+    desc: '凭 A 与 8 组成两对赢下一手牌。',
     condition: (game, p) => {
       const won = game.winner?.names?.includes(p.name);
       if (!won) return false;
@@ -96,8 +96,8 @@ const ACHIEVEMENT_DEFINITIONS = [
   },
   {
     id: 'hat_trick',
-    name: 'Hat Trick',
-    desc: 'Win 3 hands in a row.',
+    name: '帽子戏法',
+    desc: '连续赢下 3 手牌。',
     condition: (game, p) => {
       const streak = game.achCounters?.winStreak?.[p.id] || 0;
       return streak >= 3 && !p.achievements.includes('hat_trick');
@@ -105,8 +105,8 @@ const ACHIEVEMENT_DEFINITIONS = [
   },
   {
     id: 'on_fire',
-    name: 'On Fire',
-    desc: 'Win 5 hands in a row.',
+    name: '火力全开',
+    desc: '连续赢下 5 手牌。',
     condition: (game, p) => {
       const streak = game.achCounters?.winStreak?.[p.id] || 0;
       return streak >= 5 && !p.achievements.includes('on_fire');
@@ -114,8 +114,8 @@ const ACHIEVEMENT_DEFINITIONS = [
   },
   {
     id: 'god_mode',
-    name: 'God Mode',
-    desc: 'Win 10 hands in a row.',
+    name: '牌神附体',
+    desc: '连续赢下 10 手牌。',
     condition: (game, p) => {
       const streak = game.achCounters?.winStreak?.[p.id] || 0;
       return streak >= 10 && !p.achievements.includes('god_mode');
@@ -123,8 +123,8 @@ const ACHIEVEMENT_DEFINITIONS = [
   },
   {
     id: 'bad_beat_magnet',
-    name: 'Bad Beat Magnet',
-    desc: 'Lose 10 hands in a row.',
+    name: '非酋护体',
+    desc: '连续输掉 10 手牌。',
     condition: (game, p) => {
       const streak = game.achCounters?.lossStreak?.[p.id] || 0;
       return streak >= 10 && !p.achievements.includes('bad_beat_magnet');
@@ -132,8 +132,8 @@ const ACHIEVEMENT_DEFINITIONS = [
   },
   {
     id: 'phoenix',
-    name: 'Phoenix',
-    desc: 'Win a hand after being reduced to exactly 1 chip.',
+    name: '浴火重生',
+    desc: '仅剩 1 枚筹码时成功翻盘赢下一手牌。',
     condition: (game, p) => {
       const prev = game.achCounters?.prevChips?.[p.id];
       return prev === 1 && game.winner?.names?.includes(p.name) && !p.achievements.includes('phoenix');
@@ -141,8 +141,8 @@ const ACHIEVEMENT_DEFINITIONS = [
   },
   {
     id: 'comeback_kid',
-    name: 'Comeback Kid',
-    desc: 'Win a hand when your stack was under 50 chips.',
+    name: '绝地反击',
+    desc: '筹码不足 50 时赢下一手牌。',
     condition: (game, p) => {
       const prev = game.achCounters?.prevChips?.[p.id];
       return prev !== undefined && prev < 50 && game.winner?.names?.includes(p.name) && !p.achievements.includes('comeback_kid');
@@ -150,8 +150,8 @@ const ACHIEVEMENT_DEFINITIONS = [
   },
   {
     id: 'sheriff',
-    name: 'Sheriff',
-    desc: 'Eliminate a player.',
+    name: '赏金猎人',
+    desc: '在锦标赛中淘汰 1 名对手。',
     condition: (game, p) => {
       if (game.mode !== 'tournament') return false;
       const elims = game.achCounters?.eliminations?.[p.id] || 0;
@@ -160,8 +160,8 @@ const ACHIEVEMENT_DEFINITIONS = [
   },
   {
     id: 'assassin',
-    name: 'Assassin',
-    desc: 'Eliminate 5 players.',
+    name: '牌桌收割机',
+    desc: '在锦标赛中累计淘汰 5 名对手。',
     condition: (game, p) => {
       if (game.mode !== 'tournament') return false;
       const elims = game.achCounters?.eliminations?.[p.id] || 0;
@@ -170,8 +170,8 @@ const ACHIEVEMENT_DEFINITIONS = [
   },
   {
     id: 'clean_sweep',
-    name: 'Clean Sweep',
-    desc: 'Knock out at least 2 players in a single hand.',
+    name: '一网打尽',
+    desc: '单手牌局内同时淘汰至少 2 名对手。',
     condition: (game, p) => {
       if (game.mode !== 'tournament') return false;
       const elimsThisHand = game.achCounters?.eliminationsThisHand?.[p.id] || 0;
@@ -180,8 +180,8 @@ const ACHIEVEMENT_DEFINITIONS = [
   },
   {
     id: 'dracula',
-    name: 'Count Dracula',
-    desc: 'Win a hand using only black cards (♠♣).',
+    name: '暗夜伯爵',
+    desc: '仅凭黑色花色 (♠♣) 的牌面赢下一手牌。',
     condition: (game, p) => {
       if (!game.winner?.names?.includes(p.name)) return false;
       const allCards = [...(p.holeCards || []), ...(game.communityCards || [])];
@@ -190,8 +190,8 @@ const ACHIEVEMENT_DEFINITIONS = [
   },
   {
     id: 'millionaire_club',
-    name: 'Millionaire Club',
-    desc: 'Win a pot of at least 1,000,000 chips.',
+    name: '百万底池',
+    desc: '赢下一个至少 1,000,000 筹码的底池。',
     condition: (game, p) => {
       const won = game.winner?.names?.includes(p.name);
       return won && game.pot >= 1000000 && !p.achievements.includes('millionaire_club');
@@ -199,8 +199,8 @@ const ACHIEVEMENT_DEFINITIONS = [
   },
   {
     id: 'specialist',
-    name: 'The Specialist',
-    desc: 'Win 10 hands with a Flush (exactly a Flush).',
+    name: '同花专精',
+    desc: '凭同花累计赢下 10 手牌。',
     condition: (game, p) => {
       const count = game.achCounters?.flushWins?.[p.id] || 0;
       return count >= 10 && !p.achievements.includes('specialist');
@@ -208,8 +208,8 @@ const ACHIEVEMENT_DEFINITIONS = [
   },
   {
     id: 'boat_parade',
-    name: 'Boat Parade',
-    desc: 'Win 5 hands with a Full House or better.',
+    name: '葫芦大师',
+    desc: '凭葫芦或更大牌型累计赢下 5 手牌。',
     condition: (game, p) => {
       const count = game.achCounters?.boatWins?.[p.id] || 0;
       return count >= 5 && !p.achievements.includes('boat_parade');
@@ -217,8 +217,8 @@ const ACHIEVEMENT_DEFINITIONS = [
   },
   {
     id: 'marathon',
-    name: 'Marathon Man',
-    desc: 'Play 500 hands.',
+    name: '牌桌常青树',
+    desc: '累计参与 500 手牌局。',
     condition: (game, p, stats) => stats.handsPlayed >= 500 && !p.achievements.includes('marathon'),
   },
 ];

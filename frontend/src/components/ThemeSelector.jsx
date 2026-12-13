@@ -1,10 +1,10 @@
 import React from 'react';
 
 const themes = [
-  { id: 'classic', name: '🎩 Classic', icon: '🃏' },
-  { id: 'cyberpunk', name: '🤖 Cyberpunk', icon: '💠' },
-  { id: 'fantasy', name: '🧙 Fantasy', icon: '✨' },
-  { id: 'midnight', name: '🌙 Midnight', icon: '🌙' }
+  { id: 'classic', name: '🎩 经典', icon: '🃏' },
+  { id: 'cyberpunk', name: '🤖 赛博', icon: '💠' },
+  { id: 'fantasy', name: '🧙 奇幻', icon: '✨' },
+  { id: 'midnight', name: '🌙 午夜', icon: '🌙' }
 ];
 
 export default function ThemeSelector({ currentTheme, onThemeChange }) {

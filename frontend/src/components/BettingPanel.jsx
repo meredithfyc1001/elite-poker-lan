@@ -10,24 +10,24 @@ export default function BettingPanel({ ws, playerId, players, currentRound, chip
   const isEligible = (currentRound !== 'river' && currentRound !== 'showdown');
 
   const handlePlaceBet = () => {
-    let amount = parseInt(betAmount);
+    let amount = parseInt(betAmount, 10);
     if (isNaN(amount)) amount = 10;
     if (!selectedTarget) {
-      setMessage('Select a player to bet on');
+      setMessage('请选择一名看好的玩家');
       return;
     }
     if (amount < 10) {
-      setMessage('Minimum bet is 10 chips');
+      setMessage('最低下注 10 筹码');
       return;
     }
     const maxBet = Math.floor(chipAmount * 0.5);
     if (amount > maxBet) {
-      setMessage(`Maximum bet is 50% of your chips (${maxBet})`);
+      setMessage(`最高可下注持有筹码的 50%（${maxBet}）`);
       return;
     }
     ws.send(JSON.stringify({ type: 'sideBet', targetId: selectedTarget, amount: amount }));
     setHasBet(true);
-    setMessage('Bet placed!');
+    setMessage('外围竞猜已下注！');
     setTimeout(() => setMessage(''), 3000);
   };
 
@@ -41,10 +41,10 @@ export default function BettingPanel({ ws, playerId, players, currentRound, chip
   if (!isEligible) return null;
   if (hasBet) return (
     <div
-      className="fixed bottom-24 right-4 z-20 p-2 rounded-lg text-xs backdrop-blur-md"
+      className="fixed bottom-24 right-3 sm:right-4 z-20 px-3 py-2 rounded-lg text-xs backdrop-blur-md"
       style={{ background: 'var(--seat-bg)', border: '1px solid var(--panel-border)', color: '#5fd08a' }}
     >
-      Bet placed
+      外围竞猜已下注
     </div>
   );
 
@@ -52,26 +52,26 @@ export default function BettingPanel({ ws, playerId, players, currentRound, chip
 
   return (
     <div
-      className="fixed bottom-24 right-4 z-20 backdrop-blur-md rounded-xl p-3 w-72 text-sm shadow-xl"
+      className="fixed bottom-20 sm:bottom-24 right-3 sm:right-4 z-20 backdrop-blur-md rounded-xl p-3 w-[min(17.5rem,calc(100vw-24px))] text-sm shadow-xl"
       style={{
         backgroundColor: 'var(--sidebet-bg)',
         border: '1px solid var(--sidebet-border)',
         color: 'var(--sidebet-text)',
       }}
     >
-      <div className="font-bold text-center mb-2 flex items-center justify-center gap-2" style={{ color: 'var(--sidebet-text)' }}>
-        <IconDices /> Side Bet (50% profit)
+      <div className="font-bold text-center mb-2 flex items-center justify-center gap-1.5 text-xs sm:text-sm" style={{ color: 'var(--sidebet-text)' }}>
+        <IconDices size={15} /> 外围竞猜（赔率 1.5x）
       </div>
       <select
-        className="w-full rounded p-1.5 mb-2 outline-none"
+        className="w-full rounded-lg p-1.5 mb-2 text-xs outline-none"
         style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid var(--panel-border)', color: 'var(--text-primary)' }}
         value={selectedTarget}
         onChange={(e) => setSelectedTarget(e.target.value)}
       >
-        <option value="" style={{ color: '#111' }}>Select player to win...</option>
-        {activePlayers.map(p => <option key={p.id} value={p.id} style={{ color: '#111' }}>{p.name} ({p.chips})</option>)}
+        <option value="" style={{ color: '#111' }}>选择看好获胜的玩家...</option>
+        {activePlayers.map(p => <option key={p.id} value={p.id} style={{ color: '#111' }}>{p.name}（筹码 {p.chips}）</option>)}
       </select>
-      <div className="flex gap-2 mb-2">
+      <div className="flex gap-1.5 mb-2">
         {[10, 20, 50].map(pct => (
           <button
             key={pct}
@@ -86,24 +86,24 @@ export default function BettingPanel({ ws, playerId, players, currentRound, chip
       <div className="flex gap-2">
         <input
           type="number"
-          placeholder="Amount"
+          placeholder="下注额"
           value={betAmount}
           onChange={(e) => setBetAmount(e.target.value)}
-          className="flex-1 rounded p-1.5 outline-none"
+          className="flex-1 min-w-0 rounded-lg p-1.5 text-xs outline-none"
           style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid var(--panel-border)', color: 'var(--text-primary)' }}
         />
         <button
           onClick={handlePlaceBet}
-          className="px-4 py-1 rounded font-bold transition-all hover:brightness-110"
+          className="px-3.5 py-1 rounded-lg text-xs font-bold transition-all hover:brightness-110 shrink-0"
           style={{ background: 'var(--button-primary)', color: '#10131c' }}
         >
-          Bet
+          下注
         </button>
       </div>
       {message && (
         <div className="text-xs text-center mt-2" style={{ color: 'var(--accent)' }}>{message}</div>
       )}
-      <div className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>You win 1.5x if your pick wins!</div>
+      <div className="text-[11px] mt-1.5" style={{ color: 'var(--text-muted)' }}>猜中本手赢家即可获得 1.5 倍筹码！</div>
     </div>
   );
 }

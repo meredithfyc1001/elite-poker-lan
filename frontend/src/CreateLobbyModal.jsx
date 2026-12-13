@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import {
   DEFAULT_SMALL_BLIND,
   DEFAULT_BIG_BLIND,
+  DEFAULT_STARTING_CHIPS,
   MAX_STARTING_CHIPS,
 } from './constants.js';
 import { IconX } from './components/icons.jsx';
@@ -16,13 +17,13 @@ export default function CreateLobbyModal({ onClose, onCreate }) {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [password, setPassword] = useState('');
-  const [startingChips, setStartingChips] = useState(1000);
+  const [startingChips, setStartingChips] = useState(DEFAULT_STARTING_CHIPS);
   const [smallBlind, setSmallBlind] = useState(DEFAULT_SMALL_BLIND);
   const [bigBlind, setBigBlind] = useState(DEFAULT_BIG_BLIND);
   const [mode, setMode] = useState('tournament');
 
   const handleStartingChipsChange = (e) => {
-    let val = parseInt(e.target.value) || 1000;
+    let val = parseInt(e.target.value, 10) || DEFAULT_STARTING_CHIPS;
     if (val > MAX_STARTING_CHIPS) val = MAX_STARTING_CHIPS;
     if (val < 100) val = 100;
     setStartingChips(val);
@@ -46,69 +47,70 @@ export default function CreateLobbyModal({ onClose, onCreate }) {
   };
 
   return (
-    <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 animate-fadeIn" onClick={onClose}>
+    <div className="fixed inset-0 bg-black/75 flex items-center justify-center z-50 p-4 animate-fadeIn" onClick={onClose}>
       <div
-        className="glass-panel rounded-2xl p-6 shadow-2xl w-full max-w-md mx-4"
+        className="glass-panel rounded-2xl p-5 sm:p-6 shadow-2xl w-full max-w-md max-h-[90dvh] overflow-y-auto settings-scroll"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex justify-between items-center mb-5">
+        <div className="flex justify-between items-center mb-4">
           <h2
-            className="text-xl font-bold tracking-wide"
+            className="text-lg sm:text-xl font-bold tracking-wide"
             style={{ fontFamily: 'var(--font-display)', color: 'var(--accent)' }}
           >
-            Create New Table
+            创建新牌桌
           </h2>
           <button
             onClick={onClose}
-            className="transition-opacity hover:opacity-70"
+            className="p-1 transition-opacity hover:opacity-70"
             style={{ color: 'var(--text-muted)' }}
+            aria-label="关闭"
           >
             <IconX size={18} />
           </button>
         </div>
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-3.5">
           <div>
-            <label className="text-xs block mb-1.5 uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>Table Name</label>
+            <label className="text-xs block mb-1.5" style={{ color: 'var(--text-muted)' }}>房间名称</label>
             <input
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full rounded-xl px-4 py-2 outline-none transition-colors focus:border-[var(--accent)]"
+              className="w-full rounded-xl px-3.5 py-2 text-sm outline-none transition-colors focus:border-[var(--accent)]"
               style={inputStyle}
-              placeholder="My Table"
+              placeholder="例如：周末好友 6 人桌"
               required
             />
           </div>
           <div>
-            <label className="text-xs block mb-1.5 uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>Description (optional)</label>
+            <label className="text-xs block mb-1.5" style={{ color: 'var(--text-muted)' }}>房间简介（选填）</label>
             <input
               type="text"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="w-full rounded-xl px-4 py-2 outline-none transition-colors focus:border-[var(--accent)]"
+              className="w-full rounded-xl px-3.5 py-2 text-sm outline-none transition-colors focus:border-[var(--accent)]"
               style={inputStyle}
-              placeholder="Fun cash game"
+              placeholder="例如：娱乐切磋局，友谊第一"
             />
           </div>
           <div>
-            <label className="text-xs block mb-1.5 uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>Password (optional)</label>
+            <label className="text-xs block mb-1.5" style={{ color: 'var(--text-muted)' }}>房间密码（选填）</label>
             <input
               type="text"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full rounded-xl px-4 py-2 outline-none transition-colors focus:border-[var(--accent)]"
+              className="w-full rounded-xl px-3.5 py-2 text-sm outline-none transition-colors focus:border-[var(--accent)]"
               style={inputStyle}
-              placeholder="Leave blank for public"
+              placeholder="留空则为公开房间"
             />
           </div>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="text-xs block mb-1.5 uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>Starting Chips</label>
+              <label className="text-xs block mb-1.5" style={{ color: 'var(--text-muted)' }}>初始筹码</label>
               <input
                 type="number"
                 value={startingChips}
                 onChange={handleStartingChipsChange}
-                className="w-full rounded-xl px-4 py-2 outline-none transition-colors focus:border-[var(--accent)]"
+                className="w-full rounded-xl px-3.5 py-2 text-sm outline-none transition-colors focus:border-[var(--accent)]"
                 style={inputStyle}
                 min={100}
                 step={100}
@@ -116,36 +118,36 @@ export default function CreateLobbyModal({ onClose, onCreate }) {
               />
             </div>
             <div>
-              <label className="text-xs block mb-1.5 uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>Game Mode</label>
+              <label className="text-xs block mb-1.5" style={{ color: 'var(--text-muted)' }}>对局模式</label>
               <select
                 value={mode}
                 onChange={(e) => setMode(e.target.value)}
-                className="w-full rounded-xl px-4 py-2 outline-none transition-colors focus:border-[var(--accent)]"
+                className="w-full rounded-xl px-3.5 py-2 text-sm outline-none transition-colors focus:border-[var(--accent)]"
                 style={inputStyle}
               >
-                <option value="tournament">Tournament</option>
-                <option value="cash" disabled>Cash Game (Coming Soon)</option>
+                <option value="tournament" style={{ color: '#111827', background: '#fff' }}>锦标赛（淘汰积分）</option>
+                <option value="cash" style={{ color: '#111827', background: '#fff' }}>常规桌（自动重买筹码）</option>
               </select>
             </div>
             <div>
-              <label className="text-xs block mb-1.5 uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>Small Blind</label>
+              <label className="text-xs block mb-1.5" style={{ color: 'var(--text-muted)' }}>小盲注（SB）</label>
               <input
                 type="number"
                 value={smallBlind}
-                onChange={(e) => setSmallBlind(Math.max(1, parseInt(e.target.value) || 1))}
-                className="w-full rounded-xl px-4 py-2 outline-none transition-colors focus:border-[var(--accent)]"
+                onChange={(e) => setSmallBlind(Math.max(1, parseInt(e.target.value, 10) || 1))}
+                className="w-full rounded-xl px-3.5 py-2 text-sm outline-none transition-colors focus:border-[var(--accent)]"
                 style={inputStyle}
                 min={1}
                 step={1}
               />
             </div>
             <div>
-              <label className="text-xs block mb-1.5 uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>Big Blind</label>
+              <label className="text-xs block mb-1.5" style={{ color: 'var(--text-muted)' }}>大盲注（BB）</label>
               <input
                 type="number"
                 value={bigBlind}
-                onChange={(e) => setBigBlind(Math.max(2, parseInt(e.target.value) || 2))}
-                className="w-full rounded-xl px-4 py-2 outline-none transition-colors focus:border-[var(--accent)]"
+                onChange={(e) => setBigBlind(Math.max(2, parseInt(e.target.value, 10) || 2))}
+                className="w-full rounded-xl px-3.5 py-2 text-sm outline-none transition-colors focus:border-[var(--accent)]"
                 style={inputStyle}
                 min={2}
                 step={1}
@@ -155,18 +157,18 @@ export default function CreateLobbyModal({ onClose, onCreate }) {
           <div className="flex gap-3 pt-2">
             <button
               type="submit"
-              className="flex-1 font-bold py-3 rounded-xl transition-all hover:brightness-110 active:scale-[0.98]"
+              className="flex-1 font-bold py-2.5 rounded-xl text-sm transition-all hover:brightness-110 active:scale-[0.98]"
               style={{ background: 'var(--button-primary)', color: '#10131c' }}
             >
-              Create Table
+              创建并进入
             </button>
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 font-semibold py-3 rounded-xl transition-all hover:brightness-125"
+              className="flex-1 font-semibold py-2.5 rounded-xl text-sm transition-all hover:brightness-125"
               style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid var(--panel-border)', color: 'var(--text-muted)' }}
             >
-              Cancel
+              取消
             </button>
           </div>
         </form>

@@ -19,10 +19,10 @@ import { patternDefs } from './Card.jsx';
 
 function ThemeTooltipPreview({ gradient, name }) {
   return (
-    <div className="group relative inline-block">
-      <div className="w-6 h-6 rounded-full border border-white/25" style={{ background: gradient }} />
+    <div className="group relative inline-block shrink-0">
+      <div className="w-5 h-5 rounded-full border border-white/25" style={{ background: gradient }} />
       <div
-        className="pointer-events-none absolute -top-14 left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity duration-150 text-xs rounded-lg px-3 py-2 shadow-xl whitespace-nowrap z-50"
+        className="pointer-events-none hidden sm:block absolute -top-14 left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity duration-150 text-xs rounded-lg px-3 py-2 shadow-xl whitespace-nowrap z-50"
         style={{ background: 'var(--panel-bg)', border: '1px solid var(--panel-border)', color: 'var(--text-primary)' }}
       >
         <div className="w-12 h-3 rounded mb-1" style={{ background: gradient }} />
@@ -45,7 +45,7 @@ function CardBackPreview({ backId, name, large = false }) {
       </div>
       {!large && (
         <div
-          className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity duration-150 text-xs rounded-lg px-3 py-2 shadow-xl whitespace-nowrap z-50"
+          className="pointer-events-none hidden sm:block absolute -top-24 left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity duration-150 text-xs rounded-lg px-3 py-2 shadow-xl whitespace-nowrap z-50"
           style={{ background: 'var(--panel-bg)', border: '1px solid var(--panel-border)', color: 'var(--text-primary)' }}
         >
           <CardBackPreview backId={backId} name={name} large />
@@ -58,7 +58,7 @@ function CardBackPreview({ backId, name, large = false }) {
 
 function SectionHeader({ icon: Icon, children }) {
   return (
-    <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
+    <div className="flex items-center gap-2 text-xs font-semibold tracking-wider" style={{ color: 'var(--text-muted)' }}>
       <Icon /> {children}
     </div>
   );
@@ -68,15 +68,15 @@ function ToggleRow({ active, onClick, label, stateLabel }) {
   return (
     <button
       onClick={onClick}
-      className="w-full flex items-center justify-between px-4 py-2 rounded-lg transition-all hover:brightness-125"
+      className="w-full flex items-center justify-between gap-2 px-3.5 py-2 rounded-lg transition-all hover:brightness-125"
       style={{
         background: active ? 'var(--accent-soft)' : 'rgba(255,255,255,0.04)',
         border: `1px solid ${active ? 'var(--accent)' : 'var(--panel-border)'}`,
         color: active ? 'var(--accent)' : 'var(--text-muted)',
       }}
     >
-      <span className="text-sm font-medium">{label}</span>
-      <span className="text-xs font-bold tracking-wider">{stateLabel}</span>
+      <span className="text-xs sm:text-sm font-medium text-left">{label}</span>
+      <span className="text-xs font-bold shrink-0 whitespace-nowrap">{stateLabel}</span>
     </button>
   );
 }
@@ -115,7 +115,7 @@ export default function SettingsPanel({
 
   return (
     <div
-      className="absolute top-full right-0 mt-1 w-80 rounded-xl shadow-2xl z-50 overflow-hidden settings-scroll animate-fadeIn"
+      className="absolute top-full right-0 mt-1.5 w-[min(19rem,calc(100vw-16px))] rounded-xl shadow-2xl z-50 overflow-hidden settings-scroll animate-fadeIn"
       style={{
         transformOrigin: 'top right',
         background: 'var(--panel-bg)',
@@ -124,13 +124,22 @@ export default function SettingsPanel({
         WebkitBackdropFilter: 'blur(14px)',
       }}
     >
-      <div className="max-h-[80vh] overflow-y-auto settings-scroll">
+      <div className="max-h-[75dvh] overflow-y-auto settings-scroll">
         <div
-          className="px-5 py-3 flex items-center gap-2"
+          className="px-4 py-3 flex items-center justify-between"
           style={{ borderBottom: '1px solid var(--panel-border)', background: 'rgba(255,255,255,0.03)', color: 'var(--accent)' }}
         >
-          <IconGear />
-          <span className="font-bold text-sm tracking-widest uppercase">Settings</span>
+          <div className="flex items-center gap-2">
+            <IconGear size={16} />
+            <span className="font-bold text-sm tracking-wider">牌桌设置</span>
+          </div>
+          <button
+            onClick={() => setShowSettings(false)}
+            className="text-xs px-2 py-0.5 rounded hover:bg-white/10"
+            style={{ color: 'var(--text-muted)' }}
+          >
+            收起
+          </button>
         </div>
 
         {/* Theme */}
@@ -139,7 +148,7 @@ export default function SettingsPanel({
             className="px-4 py-3 flex justify-between items-center cursor-pointer transition-colors hover:bg-white/5"
             onClick={() => setThemeExpanded(!themeExpanded)}
           >
-            <SectionHeader icon={IconPalette}>Theme</SectionHeader>
+            <SectionHeader icon={IconPalette}>牌桌主题</SectionHeader>
             <span style={{ color: 'var(--text-muted)' }}>{themeExpanded ? '\u25B2' : '\u25BC'}</span>
           </div>
           {themeExpanded && (
@@ -148,7 +157,7 @@ export default function SettingsPanel({
                 <button
                   key={t.id}
                   onClick={() => { onThemeChange(t.id); setShowSettings(false); }}
-                  className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm transition-all ${theme === t.id ? '' : 'hover:brightness-125'}`}
+                  className={`flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs sm:text-sm transition-all ${theme === t.id ? '' : 'hover:brightness-125'}`}
                   style={{
                     background: theme === t.id ? 'var(--accent-soft)' : 'rgba(255,255,255,0.04)',
                     border: `1px solid ${theme === t.id ? 'var(--accent)' : 'transparent'}`,
@@ -156,7 +165,7 @@ export default function SettingsPanel({
                   }}
                 >
                   <ThemeTooltipPreview gradient={t.swatch} name={t.name} />
-                  <span>{t.name}</span>
+                  <span className="truncate">{t.name}</span>
                 </button>
               ))}
             </div>
@@ -169,11 +178,11 @@ export default function SettingsPanel({
             className="px-4 py-3 flex justify-between items-center cursor-pointer transition-colors hover:bg-white/5"
             onClick={() => setCardBackExpanded(!cardBackExpanded)}
           >
-            <SectionHeader icon={IconCards}>Card Back</SectionHeader>
+            <SectionHeader icon={IconCards}>牌背样式</SectionHeader>
             <span style={{ color: 'var(--text-muted)' }}>{cardBackExpanded ? '\u25B2' : '\u25BC'}</span>
           </div>
           {cardBackExpanded && (
-            <div className="px-4 pb-4 grid grid-cols-3 gap-3">
+            <div className="px-4 pb-4 grid grid-cols-3 gap-2.5">
               {cardBackOptions.map(back => (
                 <button
                   key={back.id}
@@ -186,7 +195,7 @@ export default function SettingsPanel({
                   }}
                 >
                   <CardBackPreview backId={back.id} name={back.name} />
-                  <span className="text-xs">{back.name}</span>
+                  <span className="text-xs whitespace-nowrap">{back.name}</span>
                 </button>
               ))}
             </div>
@@ -195,53 +204,53 @@ export default function SettingsPanel({
 
         {/* Seat View */}
         <div className="px-4 py-3" style={sectionBorder}>
-          <div className="mb-2"><SectionHeader icon={IconMonitor}>Seat View</SectionHeader></div>
+          <div className="mb-2"><SectionHeader icon={IconMonitor}>座位视角</SectionHeader></div>
           <ToggleRow
             active={seatViewFixed}
             onClick={toggleSeatView}
-            label={seatViewFixed ? 'Fixed (My Seat Bottom)' : 'Dynamic (Rotating)'}
-            stateLabel={seatViewFixed ? 'FIX' : 'DYN'}
+            label={seatViewFixed ? '固定底部（自己在正下方）' : '按原始座位顺序'}
+            stateLabel={seatViewFixed ? '固定' : '默认'}
           />
         </div>
 
         {/* Sound */}
         <div className="px-4 py-3" style={sectionBorder}>
           <div className="mb-2">
-            <SectionHeader icon={soundEnabled ? IconVolume : IconVolumeOff}>Sound</SectionHeader>
+            <SectionHeader icon={soundEnabled ? IconVolume : IconVolumeOff}>游戏音效</SectionHeader>
           </div>
           <ToggleRow
             active={soundEnabled}
             onClick={() => setSoundEnabled(prev => !prev)}
-            label={soundEnabled ? 'Sound effects on' : 'Sound effects off'}
-            stateLabel={soundEnabled ? 'ON' : 'OFF'}
+            label={soundEnabled ? '牌桌音效已开启' : '牌桌音效已静音'}
+            stateLabel={soundEnabled ? '开启' : '关闭'}
           />
         </div>
 
         {/* Performance */}
         <div className="px-4 py-3" style={sectionBorder}>
           <div className="mb-2">
-            <SectionHeader icon={performanceMode ? IconZap : IconFeather}>Performance Mode</SectionHeader>
+            <SectionHeader icon={performanceMode ? IconZap : IconFeather}>动画性能</SectionHeader>
           </div>
           <ToggleRow
             active={performanceMode}
             onClick={() => setPerformanceMode(prev => !prev)}
-            label={performanceMode ? 'Fast (reduced animations)' : 'Full animations'}
-            stateLabel={performanceMode ? 'FAST' : 'FULL'}
+            label={performanceMode ? '省电流畅（精简动画）' : '标准完整动画'}
+            stateLabel={performanceMode ? '流畅' : '完整'}
           />
         </div>
 
-        {/* Noob Mode */}
+        {/* Beginner Assist */}
         <div className="px-4 py-3" style={sectionBorder}>
-          <div className="mb-2"><SectionHeader icon={IconGraduation}>Noob Mode</SectionHeader></div>
-          <label className="flex items-center gap-2 cursor-pointer select-none">
+          <div className="mb-2"><SectionHeader icon={IconGraduation}>新手胜率辅助</SectionHeader></div>
+          <label className="flex items-center gap-2.5 cursor-pointer select-none">
             <input
               type="checkbox"
               checked={showHandInfo}
               onChange={(e) => onToggleBeginner(e.target.checked)}
               className="w-4 h-4 accent-yellow-500"
             />
-            <span className="text-sm" style={{ color: 'var(--text-primary)' }}>
-              Show win probability &amp; hand tips
+            <span className="text-xs sm:text-sm" style={{ color: 'var(--text-primary)' }}>
+              显示实时胜率与当前牌型提示
             </span>
           </label>
         </div>
@@ -249,20 +258,20 @@ export default function SettingsPanel({
         {/* Game Control */}
         <div className="px-4 py-3" style={sectionBorder}>
           <div className="mb-2">
-            <SectionHeader icon={isPaused ? IconPlay : IconPause}>Game Control</SectionHeader>
+            <SectionHeader icon={isPaused ? IconPlay : IconPause}>牌局控制</SectionHeader>
           </div>
           <ToggleRow
             active={!isPaused}
             onClick={togglePause}
-            label={isPaused ? 'Resume game' : 'Pause game'}
-            stateLabel={isPaused ? 'RESUME' : 'PAUSE'}
+            label={isPaused ? '点击恢复牌局' : '暂停当前牌局'}
+            stateLabel={isPaused ? '恢复' : '暂停'}
           />
         </div>
 
         {isAdmin && (
           <div className="px-4 py-3" style={sectionBorder}>
             <button
-              onClick={() => setResetConfirm(true)}
+              onClick={() => { setResetConfirm(true); setShowSettings(false); }}
               className="w-full flex items-center justify-center gap-2 px-4 py-2 rounded-lg transition-all hover:brightness-125 text-sm font-medium"
               style={{
                 background: 'rgba(220,70,70,0.12)',
@@ -270,14 +279,14 @@ export default function SettingsPanel({
                 border: '1px solid rgba(220,70,70,0.35)',
               }}
             >
-              <IconReset /> Reset Lobby
+              <IconReset /> 重置牌桌
             </button>
           </div>
         )}
 
         <div className="px-4 py-3" style={sectionBorder}>
           <button
-            onClick={requestHandHistory}
+            onClick={() => { requestHandHistory(); setShowSettings(false); }}
             className="w-full flex items-center justify-center gap-2 px-4 py-2 rounded-lg transition-all hover:brightness-125 text-sm font-medium"
             style={{
               background: 'var(--accent-soft)',
@@ -285,7 +294,7 @@ export default function SettingsPanel({
               border: '1px solid var(--panel-border)',
             }}
           >
-            <IconHistory /> Hand History
+            <IconHistory /> 牌局历史
           </button>
         </div>
 
@@ -299,7 +308,7 @@ export default function SettingsPanel({
               border: '1px solid var(--panel-border)',
             }}
           >
-            <IconLogout /> Return to Lobby
+            <IconLogout /> 返回大厅
           </button>
         </div>
       </div>
