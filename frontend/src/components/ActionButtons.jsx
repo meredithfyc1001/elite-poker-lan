@@ -101,13 +101,13 @@ export default function ActionButtons({
 
   return (
     <div
-      className="fixed bottom-0 left-0 right-0 sm:left-auto sm:bottom-4 sm:right-4 z-50 flex flex-col items-stretch sm:items-end gap-2 px-2.5 pt-1.5 sm:p-0 pointer-events-none"
+      className="fixed bottom-0 left-0 right-0 sm:left-auto sm:bottom-4 sm:right-4 z-[60] flex flex-col items-stretch sm:items-end gap-2 px-2.5 pt-1.5 sm:p-0 pointer-events-none"
       data-testid="action-dock"
       style={{ paddingBottom: 'max(10px, env(safe-area-inset-bottom))' }}
     >
       {/* Compact non-blocking raise panel (sits low above bottom dock, never obscures center community cards) */}
       {raiseOpen && (
-        <div className="raise-panel pointer-events-auto animate-fadeIn w-full sm:w-[320px]" data-testid="raise-panel">
+        <div className="raise-panel pointer-events-auto w-full sm:w-[320px]" data-testid="raise-panel">
           <div className="raise-panel-header">
             <span className="raise-panel-label">{isBet ? '下注金额' : '加注投入'}</span>
             <div className="flex items-center gap-2">
@@ -171,10 +171,10 @@ export default function ActionButtons({
       )}
 
       {/* Mobile fixed bottom 3-button thumb dock + Desktop 4-button casino bar */}
-      <div className="action-bar pointer-events-auto grid grid-cols-3 sm:flex gap-2 w-full sm:w-auto">
+      <div className="action-bar pointer-events-auto">
         <button
           type="button"
-          className="action-btn action-btn--fold w-full sm:w-auto"
+          className="action-btn action-btn--fold"
           onClick={onFold}
         >
           <IconX size={13} />
@@ -184,7 +184,7 @@ export default function ActionButtons({
         {showCheck && (
           <button
             type="button"
-            className="action-btn action-btn--check w-full sm:w-auto"
+            className="action-btn action-btn--check"
             onClick={onCheck}
           >
             <IconCheck size={15} />
@@ -195,7 +195,7 @@ export default function ActionButtons({
         {canCall && (
           <button
             type="button"
-            className="action-btn action-btn--call w-full sm:w-auto"
+            className="action-btn action-btn--call"
             onClick={onCall}
           >
             <IconCheck size={14} />
@@ -207,7 +207,7 @@ export default function ActionButtons({
         {canRaise ? (
           <button
             type="button"
-            className="action-btn action-btn--raise w-full sm:w-auto"
+            className="action-btn action-btn--raise"
             onClick={toggleRaisePanel}
           >
             <IconArrowUp size={14} />
@@ -217,7 +217,7 @@ export default function ActionButtons({
           canAllIn && (
             <button
               type="button"
-              className="action-btn action-btn--allin w-full sm:hidden"
+              className="action-btn action-btn--allin action-btn--mobile-only"
               onClick={onAllIn}
             >
               <IconZap size={14} />
@@ -227,11 +227,11 @@ export default function ActionButtons({
           )
         )}
 
-        {/* Dedicated All-in shortcut button on desktop bar (mobile has All-in in raise drawer & short-stack fallback) */}
+        {/* Dedicated All-in shortcut button on desktop bar (mobile accesses All-in inside raise drawer or when short-stacked) */}
         {canAllIn && (
           <button
             type="button"
-            className="hidden sm:inline-flex action-btn action-btn--allin"
+            className="action-btn action-btn--allin action-btn--desktop-only"
             onClick={onAllIn}
           >
             <IconZap size={14} />

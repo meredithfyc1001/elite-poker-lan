@@ -80,12 +80,12 @@ export function usePlayerPositions(gameState, playerId, seatViewFixed) {
     }
 
     if (mobile) {
-      // Reserve bottom dock height (~78px) so Hero never overlaps fixed action buttons
-      const bottomReserve = 78;
+      // Reserve bottom dock height (~90px) so Hero seat and Dealer badge sit cleanly above bottom action bar
+      const bottomReserve = 92;
       const usableH = Math.max(320, stageH - bottomReserve);
       const sideMargin = 54;
       const topMargin = 46;
-      const heroBottomY = Math.min(usableH - 54, stageH - bottomReserve - 52);
+      const heroBottomY = Math.min(usableH - 58, stageH - bottomReserve - 58);
 
       const slots = MOBILE_SLOTS[total];
       orderedPlayers.forEach((p, idx) => {
@@ -105,7 +105,7 @@ export function usePlayerPositions(gameState, playerId, seatViewFixed) {
         }
 
         const halfW = isSelfSeat ? 78 : 53;
-        const halfH = isSelfSeat ? 54 : 44;
+        const halfH = isSelfSeat ? 58 : 44;
         newPositions[p.id] = {
           x: clamp(x, halfW + 4, stageW - halfW - 4),
           y: clamp(y, halfH + 4, usableH - halfH - 2),

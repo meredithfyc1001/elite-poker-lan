@@ -24,7 +24,7 @@ function StatRow({ icon: Icon, label, value }) {
 }
 
 export default function Leaderboard({ players, currentRound, mobileOpen = false, onMobileClose = null }) {
-  const [isMinimized, setIsMinimized] = useState(false);
+  const [isMinimized, setIsMinimized] = useState(true);
   const [expandedPlayer, setExpandedPlayer] = useState(null);
   const activePlayers = players.filter(p => !p.isSpectator);
   const sorted = [...activePlayers].sort((a, b) => (b.score || 0) - (a.score || 0) || b.chips - a.chips);

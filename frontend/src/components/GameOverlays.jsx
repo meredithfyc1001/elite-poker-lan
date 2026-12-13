@@ -76,27 +76,25 @@ const GameOverlays = React.memo(function GameOverlays({
       )}
 
       {translatedWinHand && (
-        <div className="fixed left-1/2 top-[44%] -translate-x-1/2 -translate-y-1/2 z-50 pointer-events-none">
+        <div className="fixed left-1/2 top-[30%] sm:top-[32%] -translate-x-1/2 -translate-y-1/2 z-50 pointer-events-none">
           <div
-            className="winner-themed text-2xl sm:text-4xl lg:text-5xl font-extrabold tracking-wider whitespace-nowrap px-5 py-2 rounded-2xl"
-            style={{ background: 'rgba(6, 8, 15, 0.72)', border: '1px solid var(--panel-border)' }}
+            className="winner-themed text-2xl sm:text-4xl lg:text-5xl font-extrabold tracking-wider whitespace-nowrap px-5 py-1.5 rounded-2xl shadow-2xl"
+            style={{ background: 'rgba(6, 8, 15, 0.85)', border: '1px solid var(--accent)' }}
           >
             {translatedWinHand}
           </div>
         </div>
       )}
 
-      {systemMessage && (
+      {systemMessage ? (
         <div className="fixed top-14 left-1/2 -translate-x-1/2 z-[85] bg-amber-500 text-slate-950 text-xs sm:text-sm font-bold px-4 py-1.5 rounded-full shadow-lg animate-bounce max-w-[90vw] text-center">
           {systemMessage}
         </div>
-      )}
-
-      {displayedDealerMsg && (
+      ) : displayedDealerMsg ? (
         <div className="fixed top-14 left-1/2 -translate-x-1/2 z-[80] bg-amber-700/95 text-white text-xs sm:text-sm font-semibold px-4 py-1.5 rounded-full shadow-lg animate-fadeIn max-w-[90vw] text-center truncate">
           {displayedDealerMsg}
         </div>
-      )}
+      ) : null}
 
       {sideBetWin && !sideBetWin.refunded && (
         <div className="fixed top-24 left-1/2 -translate-x-1/2 z-[85] bg-purple-800 text-white text-xs sm:text-sm font-bold px-4 py-2 rounded-full shadow-lg animate-pulse max-w-[92vw] text-center">
@@ -138,7 +136,7 @@ const GameOverlays = React.memo(function GameOverlays({
         />
       )}
 
-      {currentPlayer && currentPlayer.isSpectator && !gameState?.winner && (
+      {currentPlayer && currentPlayer.isSpectator && (
         <div
           className="fixed bottom-3 left-3 right-3 sm:left-auto sm:right-4 sm:bottom-4 z-50 backdrop-blur-md rounded-2xl p-3 sm:p-4 text-center shadow-2xl"
           style={{
