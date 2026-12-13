@@ -13,7 +13,7 @@ function MiniCardBadge({ card }) {
   const isRed = card.suit === '♥' || card.suit === '♦';
   return (
     <span
-      className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md font-extrabold text-xs shadow-sm border"
+      className="inline-flex items-center gap-0.5 px-2 py-0.5 min-h-[22px] rounded-md font-extrabold text-xs shadow-sm border"
       style={{
         backgroundColor: '#ffffff',
         borderColor: 'rgba(15, 23, 42, 0.25)',
