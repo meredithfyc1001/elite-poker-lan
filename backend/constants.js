@@ -1,3 +1,5 @@
+export const MIN_PLAYERS = 2;
+export const DEFAULT_MAX_PLAYERS = 6;
 export const MAX_PLAYERS = 10;
 export const DEFAULT_STARTING_CHIPS = 1000;
 export const MAX_STARTING_CHIPS = 1000000;

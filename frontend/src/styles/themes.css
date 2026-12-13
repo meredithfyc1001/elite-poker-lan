@@ -39,10 +39,10 @@
   --table-rim: linear-gradient(160deg, #3a3220 0%, #c9a227 30%, #7a6420 60%, #2e2617 100%);
   --table-glow: 0 0 60px rgba(201, 162, 39, 0.14), inset 0 0 80px rgba(0, 0, 0, 0.55);
 
-  --card-bg: #f7f2e7;
-  --card-text: #1c2130;
-  --card-suit-red: #c0392b;
-  --card-suit-black: #232a3d;
+  --card-bg: #ffffff;
+  --card-text: #0f172a;
+  --card-suit-red: #dc2626;
+  --card-suit-black: #0f172a;
 
   --button-primary: #d4af37;
   --button-secondary: #3d4661;
@@ -96,10 +96,10 @@
   --table-rim: linear-gradient(160deg, #3a3220 0%, #c9a227 30%, #7a6420 60%, #2e2617 100%);
   --table-glow: 0 0 60px rgba(201, 162, 39, 0.14), inset 0 0 80px rgba(0, 0, 0, 0.55);
 
-  --card-bg: #f7f2e7;
-  --card-text: #1c2130;
-  --card-suit-red: #c0392b;
-  --card-suit-black: #232a3d;
+  --card-bg: #ffffff;
+  --card-text: #0f172a;
+  --card-suit-red: #dc2626;
+  --card-suit-black: #0f172a;
 
   --button-primary: #d4af37;
   --button-secondary: #3d4661;

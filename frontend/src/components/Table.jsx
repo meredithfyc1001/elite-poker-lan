@@ -2,30 +2,46 @@ import React from 'react';
 import Card from './Card.jsx';
 import ChipStack from './ChipStack.jsx';
 import { SuitSpade } from './icons.jsx';
+import { formatChips, translateRoundName } from '../utils/i18n.js';
 
 export default function Table({
-  tableContainerRef,
   tableRef,
   gameState,
   newCardIndices,
   prevCommunityLengthRef,
+  isMobilePortrait = false,
 }) {
   return (
-    <div ref={tableContainerRef} className="relative w-full h-full">
-      {/* Outer rail */}
+    <div className="relative w-full h-full pointer-events-none">
+      {/* Outer rail: vertical oval on mobile portrait, horizontal oval on desktop */}
       <div
         ref={tableRef}
-        className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[62%] h-[48%] rounded-[50%] game-table"
+        className={
+          isMobilePortrait
+            ? 'absolute left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-[999px] game-table'
+            : 'absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[60%] max-w-[760px] h-[52%] max-h-[390px] rounded-[50%] game-table'
+        }
         style={{
-          padding: '16px',
+          ...(isMobilePortrait
+            ? {
+                top: '43%',
+                width: '66%',
+                maxWidth: '280px',
+                height: '58%',
+                maxHeight: '420px',
+                padding: '10px',
+              }
+            : {
+                padding: '16px',
+              }),
           background: 'var(--table-rim)',
-          boxShadow: '0 20px 60px rgba(0,0,0,0.6), 0 0 50px var(--accent-soft)',
+          boxShadow: '0 20px 60px rgba(0,0,0,0.6), 0 0 46px var(--accent-soft)',
           border: '1px solid rgba(0,0,0,0.65)',
         }}
       >
         {/* Inner felt */}
         <div
-          className="w-full h-full rounded-[50%] flex items-center justify-center"
+          className={`w-full h-full ${isMobilePortrait ? 'rounded-[999px]' : 'rounded-[50%]'} flex items-center justify-center relative`}
           style={{
             background: 'var(--table-felt)',
             boxShadow:
@@ -35,14 +51,14 @@ export default function Table({
         >
           {/* Betting line */}
           <div
-            className="absolute rounded-[50%] pointer-events-none"
+            className={`absolute ${isMobilePortrait ? 'rounded-[999px]' : 'rounded-[50%]'} pointer-events-none`}
             style={{
-              inset: '11%',
+              inset: isMobilePortrait ? '8%' : '11%',
               border: '1.5px solid rgba(255,255,255,0.09)',
             }}
           />
           <SuitSpade
-            size={110}
+            size={isMobilePortrait ? 78 : 110}
             style={{
               position: 'absolute',
               opacity: 0.06,
@@ -51,28 +67,56 @@ export default function Table({
             }}
           />
 
-          <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center gap-1.5 z-10">
-            <div className="pot-chip-stack flex flex-col items-center">
-              <span className="text-[10px] font-semibold tracking-wider mb-0.5" style={{ color: 'var(--accent)' }}>
-                主池底池
-              </span>
-              <ChipStack amount={gameState.totalPot} />
-            </div>
+          {/* Center pot + community cards */}
+          <div
+            className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center gap-1.5 sm:gap-2 z-20 pointer-events-auto"
+          >
+            {isMobilePortrait ? (
+              <div
+                className="flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold shadow-lg whitespace-nowrap"
+                style={{
+                  background: 'var(--pot-bg)',
+                  border: '1px solid var(--panel-border)',
+                  color: 'var(--accent)',
+                }}
+              >
+                <span>底池 {formatChips(gameState.totalPot)}</span>
+                <span className="opacity-40">|</span>
+                <span style={{ color: 'var(--text-primary)' }}>
+                  {translateRoundName(gameState.currentRound)}
+                </span>
+              </div>
+            ) : (
+              <div className="pot-chip-stack flex flex-col items-center">
+                <span className="text-[11px] font-semibold tracking-wider mb-0.5 whitespace-nowrap" style={{ color: 'var(--accent)' }}>
+                  底池 · {translateRoundName(gameState.currentRound)}
+                </span>
+                <ChipStack amount={gameState.totalPot} />
+              </div>
+            )}
+
             <div
-              className="flex gap-1.5 sm:gap-2.5 p-2 sm:p-3 rounded-2xl backdrop-blur-sm"
+              className="flex items-center justify-center gap-1 sm:gap-2.5 p-1.5 sm:p-3 rounded-2xl backdrop-blur-sm shadow-xl"
               style={{
                 background: 'var(--pot-bg)',
                 border: '1px solid var(--panel-border)',
               }}
             >
               {gameState.communityCards.map((card, i) => (
-                <div key={i} className={newCardIndices.includes(i) ? 'card-reveal-spin' : ''}
-                  style={{ animationDelay: newCardIndices.includes(i) ? `${(i - (prevCommunityLengthRef.current - newCardIndices.length)) * 0.15}s` : '0s' }}>
+                <div
+                  key={i}
+                  className={newCardIndices.includes(i) ? 'card-reveal-spin' : ''}
+                  style={{
+                    animationDelay: newCardIndices.includes(i)
+                      ? `${(i - (prevCommunityLengthRef.current - newCardIndices.length)) * 0.15}s`
+                      : '0s',
+                  }}
+                >
                   <Card rank={card.rank} suit={card.suit} isCommunity={true} />
                 </div>
               ))}
               {gameState.communityCards.length === 0 && (
-                <div className="text-xs tracking-[0.2em] py-3 px-2 whitespace-nowrap" style={{ color: 'var(--text-muted)' }}>
+                <div className="text-xs tracking-[0.2em] py-2.5 px-3 whitespace-nowrap" style={{ color: 'var(--text-muted)' }}>
                   等待发牌
                 </div>
               )}

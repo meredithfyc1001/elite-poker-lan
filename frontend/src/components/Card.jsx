@@ -6,7 +6,7 @@ const patternDefs = {
     bg: '#101826',
     borderOuter: '#c9a227',
     borderInner: '#e7cf7a',
-    label: 'Midnight',
+    label: '午夜经典',
     pattern: (
       <pattern id="classic" x="0" y="0" width="14" height="14" patternUnits="userSpaceOnUse">
         <rect width="14" height="14" fill="#101826" />
@@ -19,7 +19,7 @@ const patternDefs = {
     bg: '#241043',
     borderOuter: '#a78bfa',
     borderInner: '#ddd0ff',
-    label: 'Royal',
+    label: '皇室紫金',
     pattern: (
       <pattern id="royal" x="0" y="0" width="14" height="14" patternUnits="userSpaceOnUse">
         <rect width="14" height="14" fill="#241043" />
@@ -31,7 +31,7 @@ const patternDefs = {
     bg: '#062b1e',
     borderOuter: '#46b57f',
     borderInner: '#a7f3d0',
-    label: 'Emerald',
+    label: '翡翠绿韵',
     pattern: (
       <pattern id="emerald" x="0" y="0" width="14" height="14" patternUnits="userSpaceOnUse">
         <rect width="14" height="14" fill="#062b1e" />
@@ -44,7 +44,7 @@ const patternDefs = {
     bg: '#122a52',
     borderOuter: '#60a5fa',
     borderInner: '#bfdbfe',
-    label: 'Sapphire',
+    label: '蓝宝石',
     pattern: (
       <pattern id="sapphire" x="0" y="0" width="14" height="14" patternUnits="userSpaceOnUse">
         <rect width="14" height="14" fill="#122a52" />
@@ -57,7 +57,7 @@ const patternDefs = {
     bg: '#0d0f12',
     borderOuter: '#9ca3af',
     borderInner: '#d1d5db',
-    label: 'Onyx',
+    label: '黑曜石',
     pattern: (
       <pattern id="onyx" x="0" y="0" width="10" height="10" patternUnits="userSpaceOnUse">
         <rect width="10" height="10" fill="#0d0f12" />
@@ -70,7 +70,7 @@ const patternDefs = {
     bg: '#efe9dd',
     borderOuter: '#a89f90',
     borderInner: '#d6cec0',
-    label: 'Pearl',
+    label: '珍珠白',
     pattern: (
       <pattern id="pearl" x="0" y="0" width="12" height="12" patternUnits="userSpaceOnUse">
         <rect width="12" height="12" fill="#efe9dd" />
@@ -83,12 +83,49 @@ const patternDefs = {
 
 export { patternDefs };
 
-function CardBack({ cardBack }) {
+function getSizeClasses({ isCommunity, isSelf, compact }) {
+  if (isCommunity) {
+    return {
+      box: 'w-[44px] h-[62px] sm:w-[60px] sm:h-[84px]',
+      rank: 'text-[15px] sm:text-[18px]',
+      cornerSuit: 10,
+      centerSuit: 24,
+      medallion: 20,
+    };
+  }
+  if (isSelf) {
+    return {
+      box: 'w-[50px] h-[70px] sm:w-[60px] sm:h-[84px]',
+      rank: 'text-[16px] sm:text-[18px]',
+      cornerSuit: 11,
+      centerSuit: 26,
+      medallion: 22,
+    };
+  }
+  if (compact) {
+    return {
+      box: 'w-[30px] h-[42px] sm:w-[48px] sm:h-[68px]',
+      rank: 'text-[11px] sm:text-[14px]',
+      cornerSuit: 8,
+      centerSuit: 15,
+      medallion: 14,
+    };
+  }
+  return {
+    box: 'w-12 h-[68px] sm:w-14 sm:h-20',
+    rank: 'text-[14px] sm:text-[15px]',
+    cornerSuit: 10,
+    centerSuit: 24,
+    medallion: 20,
+  };
+}
+
+function CardBack({ cardBack, sizeSpec }) {
   const def = patternDefs[cardBack] || patternDefs.classic;
   const id = `cardback-${cardBack}`;
   return (
     <div
-      className="relative w-14 h-20 rounded-lg shadow-md flex items-center justify-center"
+      className={`relative ${sizeSpec.box} rounded-lg shadow-md flex items-center justify-center shrink-0`}
       style={{
         background: `linear-gradient(150deg, ${def.borderOuter} 0%, ${def.bg} 50%, ${def.borderOuter} 100%)`,
         padding: '2px',
@@ -96,7 +133,7 @@ function CardBack({ cardBack }) {
     >
       <div
         className="relative w-full h-full rounded-md overflow-hidden flex items-center justify-center"
-        style={{ backgroundColor: def.bg, padding: '3px' }}
+        style={{ backgroundColor: def.bg, padding: '2px' }}
       >
         <svg width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" style={{ borderRadius: '4px' }}>
           <defs>
@@ -105,57 +142,55 @@ function CardBack({ cardBack }) {
           <rect width="100%" height="100%" fill={`url(#${id})`} />
           <rect x="0.5" y="0.5" width="99%" height="99%" fill="none" stroke={def.borderInner} strokeWidth="1" opacity="0.65" rx="3" />
         </svg>
-        {/* Center medallion */}
         <div
           className="absolute flex items-center justify-center rounded-full"
           style={{
-            width: 22,
-            height: 22,
+            width: sizeSpec.medallion,
+            height: sizeSpec.medallion,
             background: def.bg,
             border: `1.5px solid ${def.borderOuter}`,
             boxShadow: '0 1px 3px rgba(0,0,0,0.5)',
           }}
         >
-          <SuitSpade size={12} style={{ color: def.borderOuter }} />
+          <SuitSpade size={Math.max(8, Math.round(sizeSpec.medallion * 0.55))} style={{ color: def.borderOuter }} />
         </div>
       </div>
     </div>
   );
 }
 
-function CardFace({ rank, suit, isRed, isCommunity, isSelf, revealAnim }) {
+function CardFace({ rank, suit, isRed, isCommunity, isSelf, revealAnim, sizeSpec, compact }) {
   const Suit = getSuitIcon(suit);
-  const corner = (
-    <>
-      <span className="text-[11px] font-bold leading-none">{rank}</span>
-      {Suit && <Suit size={9} />}
-    </>
-  );
+  const colorClass = isRed ? 'suit-red' : 'suit-black';
 
   return (
     <div
-      className={`relative w-14 h-20 rounded-lg shadow-md select-none overflow-hidden
-        ${isCommunity ? 'community-card hover:scale-150 hover:z-20 hover:shadow-2xl' : ''}
+      className={`relative w-full h-full rounded-lg shadow-md select-none overflow-hidden
+        ${isCommunity ? 'community-card sm:hover:scale-125 hover:z-20 hover:shadow-2xl' : ''}
         ${isSelf ? 'self-card' : ''}
         ${revealAnim ? 'card-reveal-all' : ''}
       `}
     >
-      {/* subtle inner sheen */}
+      {/* Subtle sheen */}
       <div
         className="absolute inset-0 pointer-events-none"
-        style={{ background: 'linear-gradient(160deg, rgba(255,255,255,0.28) 0%, transparent 38%)' }}
+        style={{ background: 'linear-gradient(160deg, rgba(255,255,255,0.22) 0%, transparent 40%)' }}
       />
-      {/* top-left index */}
-      <div className={`absolute top-1 left-1 flex flex-col items-center leading-none ${isRed ? 'suit-red' : 'suit-black'}`}>
-        {corner}
+      {/* Top-left enlarged high-contrast index */}
+      <div className={`absolute top-1 left-1 flex flex-col items-center leading-none ${colorClass}`}>
+        <span className={`${sizeSpec.rank} font-extrabold tracking-tight leading-none`}>{rank}</span>
+        {Suit && <Suit size={sizeSpec.cornerSuit} className="mt-0.5" />}
       </div>
-      {/* bottom-right index (rotated) */}
-      <div className={`absolute bottom-1 right-1 rotate-180 flex flex-col items-center leading-none ${isRed ? 'suit-red' : 'suit-black'}`}>
-        {corner}
-      </div>
-      {/* center pip */}
-      <div className={`absolute inset-0 flex items-center justify-center ${isRed ? 'suit-red' : 'suit-black'}`}>
-        {Suit && <Suit size={26} />}
+      {/* Bottom-right index (hidden on ultra-compact mobile opponent revealed cards for clarity) */}
+      {!compact && (
+        <div className={`hidden sm:flex absolute bottom-1 right-1 rotate-180 flex-col items-center leading-none ${colorClass}`}>
+          <span className="text-[12px] font-extrabold leading-none">{rank}</span>
+          {Suit && <Suit size={9} className="mt-0.5" />}
+        </div>
+      )}
+      {/* Prominent center/lower-right suit pip */}
+      <div className={`absolute inset-0 flex items-end justify-end p-1.5 sm:items-center sm:justify-center sm:p-0 ${colorClass}`}>
+        {Suit && <Suit size={sizeSpec.centerSuit} />}
       </div>
     </div>
   );
@@ -168,20 +203,32 @@ export default function Card({
   cardBack = 'classic',
   isSelf = false,
   isCommunity = false,
+  compact = false,
   revealAnim = false,
 }) {
+  const sizeSpec = getSizeClasses({ isCommunity, isSelf, compact });
+
   if (hidden) {
-    return <CardBack cardBack={cardBack} />;
+    return <CardBack cardBack={cardBack} sizeSpec={sizeSpec} />;
   }
 
   const isRed = suit === '♥' || suit === '♦';
 
   return (
     <div
-      className="card w-14 h-20 rounded-lg cursor-pointer"
+      className={`card ${sizeSpec.box} rounded-lg cursor-pointer shrink-0`}
       style={{ backgroundColor: 'var(--card-bg)', color: 'var(--card-text)' }}
     >
-      <CardFace rank={rank} suit={suit} isRed={isRed} isCommunity={isCommunity} isSelf={isSelf} revealAnim={revealAnim} />
+      <CardFace
+        rank={rank}
+        suit={suit}
+        isRed={isRed}
+        isCommunity={isCommunity}
+        isSelf={isSelf}
+        revealAnim={revealAnim}
+        sizeSpec={sizeSpec}
+        compact={compact}
+      />
     </div>
   );
 }

@@ -12,12 +12,27 @@
   --font-display: 'PingFang SC', 'Microsoft YaHei', 'Songti SC', 'Noto Serif SC', 'Georgia', serif;
 }
 
+html,
+body,
+#root {
+  min-height: 100dvh;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+}
+
 body {
   margin: 0;
   font-family: var(--font-body);
   color: var(--text-primary, #f2f0ea);
   transition: background 0.4s ease;
   -webkit-font-smoothing: antialiased;
+}
+
+button,
+input,
+select {
+  touch-action: manipulation;
 }
 
 ::selection {
@@ -39,17 +54,17 @@ body {
    Playing cards
    -------------------------------------------------------------------------- */
 .card {
-  background-color: var(--card-bg, white);
-  color: var(--card-text, black);
-  border: 1px solid rgba(0, 0, 0, 0.25);
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+  background-color: var(--card-bg, #ffffff);
+  color: var(--card-text, #0f172a);
+  border: 1px solid rgba(15, 23, 42, 0.28);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.42);
   transition: transform 0.15s ease, box-shadow 0.2s ease;
 }
 .suit-red {
-  color: var(--card-suit-red, #c0392b);
+  color: var(--card-suit-red, #dc2626);
 }
 .suit-black {
-  color: var(--card-suit-black, #232a3d);
+  color: var(--card-suit-black, #0f172a);
 }
 
 /* --------------------------------------------------------------------------
@@ -465,16 +480,16 @@ body {
 }
 
 .raise-chip {
-  padding: 7px 0;
+  padding: 7px 2px;
   border-radius: 9px;
-  font-size: 0.7rem;
+  font-size: 0.72rem;
   font-weight: 800;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  letter-spacing: 0.02em;
   background: var(--accent-soft, rgba(255, 255, 255, 0.06));
   border: 1px solid var(--panel-border, rgba(255, 255, 255, 0.12));
   color: var(--accent, #d4af37);
   cursor: pointer;
+  white-space: nowrap;
   transition: filter 0.12s ease, transform 0.1s ease;
 }
 
@@ -484,4 +499,39 @@ body {
 
 .raise-chip:active {
   transform: scale(0.96);
+}
+
+@media (max-width: 639px) {
+  .action-btn {
+    height: 46px;
+    padding: 0 10px;
+    gap: 4px;
+    font-size: 0.82rem;
+    letter-spacing: 0.02em;
+    border-radius: 12px;
+  }
+
+  .action-amount {
+    padding: 1px 6px;
+    font-size: 0.72rem;
+  }
+
+  .action-bar {
+    padding: 7px 8px;
+    border-radius: 16px;
+    gap: 6px;
+  }
+
+  .raise-panel {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 16px;
+    gap: 9px;
+  }
+
+  .raise-input {
+    width: 96px;
+    padding: 5px 10px;
+    font-size: 0.86rem;
+  }
 }

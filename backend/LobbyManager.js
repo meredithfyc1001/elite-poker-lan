@@ -4,6 +4,8 @@ import { addToWaitlist, promoteFromWaitlist } from './WaitlistManager.js';
 import { addHandHistory, getHandHistory } from './HandHistoryStore.js';
 import { addChatMessage, getChatMessages } from './LobbyChatStore.js';
 import {
+  MIN_PLAYERS,
+  DEFAULT_MAX_PLAYERS,
   MAX_PLAYERS,
   DEFAULT_STARTING_CHIPS,
   MAX_STARTING_CHIPS,
@@ -33,17 +35,22 @@ export class LobbyManager {
   createLobby(adminId, settings = {}) {
     const lobbyId = generateRoomCode(this.lobbies);
     const game = new Game();
+    const parsedMax = parseInt(settings.maxPlayers, 10);
+    const maxPlayers = Number.isFinite(parsedMax)
+      ? Math.min(Math.max(parsedMax, MIN_PLAYERS), MAX_PLAYERS)
+      : DEFAULT_MAX_PLAYERS;
     const lobby = {
       id: lobbyId,
       game,
       adminId,
       settings: {
-        name: settings.name || '德州扑克牌桌',
+        name: settings.name || '6人德州牌桌',
         description: settings.description || '',
         password: settings.password || null,
-        startingChips: Math.min(parseInt(settings.startingChips) || DEFAULT_STARTING_CHIPS, MAX_STARTING_CHIPS),
-        smallBlind: settings.smallBlind || DEFAULT_SMALL_BLIND,
-        bigBlind: settings.bigBlind || DEFAULT_BIG_BLIND,
+        maxPlayers,
+        startingChips: Math.min(parseInt(settings.startingChips, 10) || DEFAULT_STARTING_CHIPS, MAX_STARTING_CHIPS),
+        smallBlind: parseInt(settings.smallBlind, 10) || DEFAULT_SMALL_BLIND,
+        bigBlind: parseInt(settings.bigBlind, 10) || DEFAULT_BIG_BLIND,
         mode: settings.mode || 'tournament',
       },
       players: new Map(),
@@ -54,6 +61,7 @@ export class LobbyManager {
     lobby.game.smallBlind = lobby.settings.smallBlind;
     lobby.game.bigBlind = lobby.settings.bigBlind;
     lobby.game.startingChips = lobby.settings.startingChips;
+    lobby.game.maxPlayers = lobby.settings.maxPlayers;
     lobby.game.mode = lobby.settings.mode;
     lobby.game.adminId = adminId;
     lobby.game.lobbyName = lobby.settings.name;
@@ -85,7 +93,7 @@ export class LobbyManager {
         name: lobby.settings.name,
         description: lobby.settings.description,
         playerCount: lobby.players.size,
-        maxPlayers: MAX_PLAYERS,
+        maxPlayers: lobby.settings.maxPlayers || DEFAULT_MAX_PLAYERS,
         hasPassword: !!lobby.settings.password,
         mode: lobby.settings.mode,
         topScore: this.getTopScore(lobby),
@@ -126,7 +134,8 @@ export class LobbyManager {
       return { success: false, message: '房间内已有同名玩家，请更换昵称' };
     }
 
-    if (lobby.players.size >= MAX_PLAYERS) {
+    const roomCapacity = lobby.settings.maxPlayers || DEFAULT_MAX_PLAYERS;
+    if (lobby.players.size >= roomCapacity) {
       addToWaitlist(lobby, playerId, playerName);
       return { success: false, message: '房间已满，已为你加入候补队列', waitlisted: true };
     }

@@ -402,6 +402,7 @@ export class Game {
       smallBlind: this.smallBlind,
       bigBlind: this.bigBlind,
       minRaise: this.minRaise,
+      maxPlayers: this.maxPlayers || 6,
       lobbyName: this.lobbyName || '',
       adminId: this.adminId,
     };

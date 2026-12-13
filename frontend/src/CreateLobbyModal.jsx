@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import {
+  DEFAULT_MAX_PLAYERS,
   DEFAULT_SMALL_BLIND,
   DEFAULT_BIG_BLIND,
   DEFAULT_STARTING_CHIPS,
@@ -13,10 +14,13 @@ const inputStyle = {
   border: '1px solid var(--panel-border)',
 };
 
+const PLAYER_COUNT_PRESETS = [2, 4, 6, 8, 9, 10];
+
 export default function CreateLobbyModal({ onClose, onCreate }) {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [password, setPassword] = useState('');
+  const [maxPlayers, setMaxPlayers] = useState(DEFAULT_MAX_PLAYERS);
   const [startingChips, setStartingChips] = useState(DEFAULT_STARTING_CHIPS);
   const [smallBlind, setSmallBlind] = useState(DEFAULT_SMALL_BLIND);
   const [bigBlind, setBigBlind] = useState(DEFAULT_BIG_BLIND);
@@ -39,6 +43,7 @@ export default function CreateLobbyModal({ onClose, onCreate }) {
       name: name.trim(),
       description: description.trim(),
       password: password || null,
+      maxPlayers,
       startingChips,
       smallBlind,
       bigBlind,
@@ -81,6 +86,37 @@ export default function CreateLobbyModal({ onClose, onCreate }) {
               required
             />
           </div>
+
+          {/* Max players selector (default 6-max) */}
+          <div>
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="text-xs" style={{ color: 'var(--text-muted)' }}>牌桌人数上限</label>
+              <span className="text-xs font-semibold" style={{ color: 'var(--accent)' }}>
+                {maxPlayers} 人桌{maxPlayers === 6 ? '（推荐）' : ''}
+              </span>
+            </div>
+            <div className="grid grid-cols-6 gap-1.5">
+              {PLAYER_COUNT_PRESETS.map((count) => {
+                const active = maxPlayers === count;
+                return (
+                  <button
+                    key={count}
+                    type="button"
+                    onClick={() => setMaxPlayers(count)}
+                    className="py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap"
+                    style={{
+                      background: active ? 'var(--button-primary)' : 'rgba(255,255,255,0.05)',
+                      color: active ? '#10131c' : 'var(--text-primary)',
+                      border: `1px solid ${active ? 'var(--accent)' : 'var(--panel-border)'}`,
+                    }}
+                  >
+                    {count}人
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
           <div>
             <label className="text-xs block mb-1.5" style={{ color: 'var(--text-muted)' }}>房间简介（选填）</label>
             <input

@@ -6,17 +6,15 @@ import GameContext from '../context/GameContext';
 import { IconCrown, IconX } from './icons.jsx';
 import { formatChips, translateActionBadge } from '../utils/i18n.js';
 
-const PlayerSeat = React.memo(function PlayerSeat({ p, idx, pos }) {
+const PlayerSeat = React.memo(function PlayerSeat({ p, idx, pos, isMobilePortrait = false }) {
   const {
     gameState,
     playerId,
     isAdmin,
-    currentPlayer,
     sendWs,
     cardBack,
     showHandInfo,
     activePlayersList,
-    getTimerColor,
     turnRemainingSec,
     turnCurrentPlayerId,
     winnerIds,
@@ -26,7 +24,7 @@ const PlayerSeat = React.memo(function PlayerSeat({ p, idx, pos }) {
   } = useContext(GameContext);
 
   const cardRef = useRef(null);
-  const [cardSize, setCardSize] = useState({ width: 200, height: 200 });
+  const [cardSize, setCardSize] = useState({ width: 150, height: 110 });
 
   useEffect(() => {
     if (!cardRef.current) return;
@@ -38,9 +36,8 @@ const PlayerSeat = React.memo(function PlayerSeat({ p, idx, pos }) {
     });
     observer.observe(cardRef.current);
     return () => observer.disconnect();
-  }, [gameState]);
+  }, [gameState, isMobilePortrait]);
 
-  const isActive = gameState ? gameState.currentPlayerId === p.id : false;
   const isWinner = winnerIds && winnerIds.includes(p.id);
   const isSelf = p.id === playerId;
   const isReady = p.ready && !gameState?.firstHandStarted && !gameState?.handInProgress;
@@ -48,6 +45,7 @@ const PlayerSeat = React.memo(function PlayerSeat({ p, idx, pos }) {
   const showdownActive = p.revealed && !p.folded;
   const isSB = sbId === p.id;
   const isBB = bbId === p.id;
+  const compactOpponent = isMobilePortrait && !isSelf;
 
   const knownOpponentHands = useMemo(() => {
     if (!showdownActive) return null;
@@ -76,9 +74,13 @@ const PlayerSeat = React.memo(function PlayerSeat({ p, idx, pos }) {
     : lastActionType === 'allin' ? '#ff6b6b'
     : 'var(--text-muted)';
 
+  const seatWidthClass = isMobilePortrait
+    ? (isSelf ? 'w-[148px] p-1.5' : 'w-[102px] p-1.5')
+    : 'w-44 p-2';
+
   return (
     <div
-      className="absolute transition-all duration-300 flex items-center"
+      className="absolute transition-all duration-300 flex items-center z-20"
       style={{ left: pos.x, top: pos.y, transform: 'translate(-50%, -50%)' }}
     >
       {isTimerActive && (
@@ -90,8 +92,8 @@ const PlayerSeat = React.memo(function PlayerSeat({ p, idx, pos }) {
       )}
       <div className="relative">
         {isWinner && (
-          <div className="absolute -top-10 left-1/2 -translate-x-1/2 whitespace-nowrap z-30 pointer-events-none">
-            <div className="font-black text-lg sm:text-2xl drop-shadow-lg winner-themed" style={{ color: 'var(--winner-text)' }}>
+          <div className="absolute -top-7 sm:-top-10 left-1/2 -translate-x-1/2 whitespace-nowrap z-30 pointer-events-none">
+            <div className="font-black text-sm sm:text-2xl drop-shadow-lg winner-themed" style={{ color: 'var(--winner-text)' }}>
               本局赢家
             </div>
           </div>
@@ -101,10 +103,10 @@ const PlayerSeat = React.memo(function PlayerSeat({ p, idx, pos }) {
           .map(bubble => (
             <div
               key={bubble.id}
-              className="absolute -top-20 left-1/2 -translate-x-1/2 z-[999]"
+              className="absolute -top-14 sm:-top-20 left-1/2 -translate-x-1/2 z-[999]"
             >
               <div
-                className="text-xs px-3 py-1.5 rounded-2xl shadow-xl max-w-[180px] break-words text-center"
+                className="text-[11px] sm:text-xs px-2.5 py-1 rounded-2xl shadow-xl max-w-[150px] sm:max-w-[180px] break-words text-center"
                 style={{ background: 'var(--panel-bg)', border: '1px solid var(--accent)', color: 'var(--text-primary)' }}
               >
                 {bubble.text}
@@ -113,28 +115,36 @@ const PlayerSeat = React.memo(function PlayerSeat({ p, idx, pos }) {
           ))}
         <div
           ref={cardRef}
-          className={`relative w-44 rounded-xl p-2 shadow-xl backdrop-blur-sm transition-all duration-300
+          className={`relative ${seatWidthClass} rounded-xl shadow-xl backdrop-blur-sm transition-all duration-300
           ${p.folded ? 'opacity-60 grayscale' : ''}
           ${p.isAllIn ? 'ring-2 ring-red-500' : ''}
           ${isWinner ? 'ring-4 ring-yellow-400 shadow-lg shadow-yellow-500/50' : ''}
           ${isReady ? 'ready-glow ring-2' : ''}`}
           style={{
             backgroundColor: 'var(--seat-bg)',
-            border: '1px solid var(--seat-border)',
+            border: isSelf ? '1.5px solid var(--accent)' : '1px solid var(--seat-border)',
           }}
         >
           {/* Name row */}
-          <div className="flex items-center justify-center gap-1 px-0.5">
-            <span className="text-[9px] font-bold shrink-0" style={{ color: 'var(--text-muted)' }}>#{idx + 1}</span>
-            <span className="text-sm font-bold truncate max-w-[82px]" style={{ color: 'var(--text-primary)' }}>{p.name}</span>
+          <div className="flex items-center justify-center gap-0.5 sm:gap-1 px-0.5">
+            {!compactOpponent && (
+              <span className="text-[9px] font-bold shrink-0" style={{ color: 'var(--text-muted)' }}>#{idx + 1}</span>
+            )}
+            <span
+              className={`${compactOpponent ? 'text-[11px] max-w-[54px]' : 'text-xs sm:text-sm max-w-[82px]'} font-bold truncate`}
+              style={{ color: 'var(--text-primary)' }}
+              title={p.name}
+            >
+              {p.name}
+            </span>
             {gameState?.adminId === p.id && (
               <span className="shrink-0" title="房主" style={{ color: 'var(--accent)', display: 'flex' }}>
-                <IconCrown size={12} />
+                <IconCrown size={compactOpponent ? 10 : 12} />
               </span>
             )}
             {isSB && (
               <span
-                className="text-[9px] font-bold px-1 py-px rounded-full shrink-0 whitespace-nowrap"
+                className="text-[8px] sm:text-[9px] font-bold px-1 py-px rounded-full shrink-0 whitespace-nowrap"
                 style={{ background: 'rgba(96,165,250,0.18)', color: '#93c5fd', border: '1px solid rgba(96,165,250,0.4)' }}
                 title="小盲"
               >
@@ -143,7 +153,7 @@ const PlayerSeat = React.memo(function PlayerSeat({ p, idx, pos }) {
             )}
             {isBB && (
               <span
-                className="text-[9px] font-bold px-1 py-px rounded-full shrink-0 whitespace-nowrap"
+                className="text-[8px] sm:text-[9px] font-bold px-1 py-px rounded-full shrink-0 whitespace-nowrap"
                 style={{ background: 'rgba(248,113,113,0.16)', color: '#fca5a5', border: '1px solid rgba(248,113,113,0.4)' }}
                 title="大盲"
               >
@@ -161,42 +171,46 @@ const PlayerSeat = React.memo(function PlayerSeat({ p, idx, pos }) {
                 className="text-red-400 hover:text-red-300 shrink-0"
                 title="移出玩家"
               >
-                <IconX size={11} />
+                <IconX size={10} />
               </button>
             )}
           </div>
+
           {/* Chips + action row */}
-          <div className="flex items-center justify-between px-1.5 mt-0.5 h-5">
-            <span className="text-xs font-mono font-semibold" style={{ color: '#5fd08a' }}>{formatChips(p.chips)}</span>
+          <div className="flex items-center justify-between px-1 mt-0.5 h-4 sm:h-5 gap-1">
+            <span className="text-[11px] sm:text-xs font-mono font-semibold truncate" style={{ color: '#5fd08a' }}>
+              {formatChips(p.chips)}
+            </span>
             {p.folded ? (
               <span
-                className="text-[10px] font-bold px-1.5 py-px rounded-full whitespace-nowrap"
+                className="text-[9px] sm:text-[10px] font-bold px-1 py-px rounded-full whitespace-nowrap shrink-0"
                 style={{ background: 'rgba(220,70,70,0.18)', color: '#f08080', border: '1px solid rgba(220,70,70,0.4)' }}
               >
                 弃牌
               </span>
             ) : p.isAllIn ? (
               <span
-                className="text-[10px] font-bold px-1.5 py-px rounded-full animate-pulse whitespace-nowrap"
+                className="text-[9px] sm:text-[10px] font-bold px-1 py-px rounded-full animate-pulse whitespace-nowrap shrink-0"
                 style={{ background: 'rgba(240,130,40,0.18)', color: '#f5a860', border: '1px solid rgba(240,130,40,0.45)' }}
               >
                 全下
               </span>
             ) : isReady ? (
               <span
-                className="text-[10px] font-bold px-1.5 py-px rounded-full whitespace-nowrap"
+                className="text-[9px] sm:text-[10px] font-bold px-1 py-px rounded-full whitespace-nowrap shrink-0"
                 style={{ background: 'rgba(46,204,113,0.18)', color: '#5fd08a', border: '1px solid rgba(46,204,113,0.4)' }}
               >
                 已准备
               </span>
             ) : actionLabel ? (
-              <span className="text-[10px] font-bold whitespace-nowrap" style={{ color: actionColor }}>
+              <span className="text-[9px] sm:text-[10px] font-bold whitespace-nowrap truncate" style={{ color: actionColor }}>
                 {actionLabel}
               </span>
             ) : null}
           </div>
-          {/* Cards */}
-          <div className="flex justify-center gap-1.5 mt-1">
+
+          {/* Hole Cards */}
+          <div className={`flex justify-center ${compactOpponent ? 'gap-1 mt-1' : 'gap-1.5 mt-1'}`}>
             {p.holeCards?.map((card, ci) => (
               <Card
                 key={ci}
@@ -205,19 +219,23 @@ const PlayerSeat = React.memo(function PlayerSeat({ p, idx, pos }) {
                 hidden={!(isSelf || p.revealed)}
                 cardBack={cardBack}
                 isSelf={isSelf}
+                compact={compactOpponent}
                 revealAnim={p.revealed && !isSelf}
               />
             ))}
           </div>
+
+          {/* Dealer button */}
           {(gameState?.handInProgress || gameState?.firstHandStarted) && gameState?.dealerIndex === p.id && (
             <div
-              className="absolute -bottom-2.5 left-1/2 -translate-x-1/2 text-[10px] px-2.5 py-px rounded-full shadow font-bold whitespace-nowrap"
+              className="absolute -bottom-2.5 left-1/2 -translate-x-1/2 text-[9px] sm:text-[10px] px-2 py-px rounded-full shadow font-bold whitespace-nowrap z-30"
               style={{ background: 'var(--button-primary)', color: '#10131c' }}
             >
               庄家
             </div>
           )}
-          {showdownActive && !p.isSpectator && (
+
+          {showdownActive && !p.isSpectator && !compactOpponent && (
             <HandInfo
               holeCards={p.holeCards}
               communityCards={gameState?.communityCards}
@@ -264,7 +282,8 @@ const PlayerSeat = React.memo(function PlayerSeat({ p, idx, pos }) {
     prevP.lastAction?.amount === nextP.lastAction?.amount &&
     prevProps.pos?.x === nextProps.pos?.x &&
     prevProps.pos?.y === nextProps.pos?.y &&
-    prevProps.idx === nextProps.idx
+    prevProps.idx === nextProps.idx &&
+    prevProps.isMobilePortrait === nextProps.isMobilePortrait
   );
 });
 

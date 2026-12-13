@@ -9,7 +9,15 @@ import GameOverlays from './components/GameOverlays.jsx';
 import ChipStack from './components/ChipStack.jsx';
 import QrInviteModal from './components/QrInviteModal.jsx';
 import GameContext from './context/GameContext';
-import { IconChat, IconGear, IconCheck, IconQrCode } from './components/icons.jsx';
+import {
+  IconChat,
+  IconGear,
+  IconCheck,
+  IconQrCode,
+  IconHistory,
+  IconTrophy,
+  IconHome,
+} from './components/icons.jsx';
 import { usePlayerPositions } from './hooks/usePlayerPositions';
 import { useGameActions } from './hooks/useGameActions';
 import { useGameStateSync } from './hooks/useGameStateSync';
@@ -17,6 +25,7 @@ import { useTimerSync } from './hooks/useTimerSync';
 import { useChatSync } from './hooks/useChatSync';
 import { useHandHistorySync } from './hooks/useHandHistorySync';
 import { chipLandSound } from './hooks/useSound';
+import { translateRoundName } from './utils/i18n.js';
 import {
   MIN_RAISE,
   TIMER_COLOR_BREAKPOINTS,
@@ -52,6 +61,7 @@ export default function GameTable({
   const [showHandInfo, setShowHandInfo] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [showQrModal, setShowQrModal] = useState(false);
+  const [showMobileLeaderboard, setShowMobileLeaderboard] = useState(false);
   const [resetConfirm, setResetConfirm] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [cardBack, setCardBack] = useState(
@@ -106,7 +116,6 @@ export default function GameTable({
     chatMessages,
     showChat,
     setShowChat,
-    openChatTemporarily,
     speechBubbles,
     systemMessage,
     achievementToast,
@@ -115,11 +124,13 @@ export default function GameTable({
 
   const { handHistory } = useHandHistorySync(ws);
 
-  const { playerPositions, tableRef, setContainerRef, orderedPlayerIds } = usePlayerPositions(
-    gameState,
-    playerId,
-    seatViewFixed
-  );
+  const {
+    playerPositions,
+    tableRef,
+    setContainerRef,
+    orderedPlayerIds,
+    isMobilePortrait,
+  } = usePlayerPositions(gameState, playerId, seatViewFixed);
 
   const themes = [
     { id: 'midnight', name: '午夜鎏金', swatch: 'linear-gradient(135deg, #0b0f1c 0%, #c9a227 100%)' },
@@ -198,9 +209,9 @@ export default function GameTable({
     const rect = tableContainerRef.current.getBoundingClientRect();
     return {
       x: rect.left + rect.width / 2,
-      y: rect.top + rect.height / 2,
+      y: rect.top + rect.height * (isMobilePortrait ? 0.43 : 0.5),
     };
-  }, []);
+  }, [isMobilePortrait]);
 
   const activePlayersList = gameState
     ? gameState.players.filter((p) => !p.isSpectator)
@@ -224,23 +235,23 @@ export default function GameTable({
     if (!playerPositions || !orderedPlayerIds || !gameState) return [];
     const container = tableContainerRef.current;
     const cx = container ? container.clientWidth / 2 : 0;
-    const cy = container ? container.clientHeight / 2 : 0;
-    /* Bet chips sit on the felt, 58% of the way from table center to each seat. */
-    const t = 0.58;
+    const cy = container ? container.clientHeight * (isMobilePortrait ? 0.43 : 0.5) : 0;
+    const t = isMobilePortrait ? 0.56 : 0.58;
     return orderedPlayerIds.map((id) => {
       const p = activePlayersList.find(ap => ap.id === id);
       if (!p) return null;
       const pos = playerPositions[id];
       if (!pos) return null;
+      const currentBet = p.folded ? 0 : (p.currentBet || 0);
       return {
         id,
         chips: p.chips,
-        currentBet: p.folded ? 0 : (p.currentBet || 0),
+        currentBet,
         x: cx + (pos.x - cx) * t,
         y: cy + (pos.y - cy) * t,
       };
     }).filter(Boolean);
-  }, [playerPositions, orderedPlayerIds, gameState, activePlayersList]);
+  }, [playerPositions, orderedPlayerIds, gameState, activePlayersList, isMobilePortrait]);
 
   const chipStackPositionsMap = useMemo(() => {
     const map = {};
@@ -509,210 +520,337 @@ export default function GameTable({
     currentPlayer &&
     currentPlayer.folded;
 
+  const visibleChipStacks = isMobilePortrait
+    ? chipStacks.filter((s) => s.currentBet > 0)
+    : chipStacks;
+
   return (
     <GameContext.Provider value={contextValue}>
       <div
-        ref={(el) => {
-          tableContainerRef.current = el;
-          setContainerRef(el);
-        }}
-        className="fixed inset-0 overflow-hidden"
+        className="fixed inset-0 h-[100dvh] w-full flex flex-col overflow-hidden"
         style={{ background: 'var(--bg-gradient)' }}
       >
-        <button
-          onClick={handleChatToggle}
-          className="fixed bottom-4 left-4 rounded-full shadow-lg flex items-center justify-center transition-all hover:brightness-110"
-          title={showChat ? '关闭聊天' : '打开聊天'}
+        {/* Compact Top Toolbar (room code, blinds, QR invite, history drawer, leaderboard, chat, settings) */}
+        <header
+          className="h-12 shrink-0 px-2 sm:px-3 flex items-center justify-between gap-1.5 z-[70] backdrop-blur-md"
           style={{
-            zIndex: 70,
-            width: '42px',
-            height: '42px',
             background: 'var(--panel-bg)',
-            border: '1px solid var(--panel-border)',
-            color: 'var(--accent)',
+            borderBottom: '1px solid var(--panel-border)',
           }}
         >
-          <IconChat />
-        </button>
-
-        {!gameState.firstHandStarted &&
-          !gameState.handInProgress &&
-          currentPlayer &&
-          !currentPlayer.isSpectator && (
-            <div
-              className="fixed bottom-4 right-4 z-50 backdrop-blur-md rounded-2xl p-2 shadow-xl"
-              style={{ background: 'var(--panel-bg)', border: '1px solid var(--panel-border)' }}
+          {/* Left: Home + Room Code + Blinds/Round */}
+          <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+            <button
+              type="button"
+              onClick={onReturnToLobby}
+              className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-all hover:brightness-125"
+              title="返回大厅"
+              style={{
+                background: 'rgba(255,255,255,0.06)',
+                border: '1px solid var(--panel-border)',
+                color: 'var(--text-muted)',
+              }}
             >
-              <button
-                onClick={toggleReady}
-                className={`action-btn ${currentPlayer.ready ? 'action-btn--fold' : 'action-btn--call'}`}
-              >
-                <IconCheck size={14} />
-                {currentPlayer.ready ? '取消准备' : '准备就绪'}
-              </button>
-            </div>
-          )}
+              <IconHome size={15} />
+            </button>
 
-        <div className="fixed top-2 right-2 z-40 flex items-center gap-2" style={{ zIndex: 70 }}>
+            <button
+              type="button"
+              onClick={() => setShowQrModal(true)}
+              className="flex items-center gap-1.5 px-2 py-1 rounded-lg text-xs font-mono font-bold shrink-0 transition-all hover:brightness-125"
+              title="点击查看扫码邀请"
+              style={{
+                background: 'var(--accent-soft)',
+                border: '1px solid var(--panel-border)',
+                color: 'var(--accent)',
+              }}
+            >
+              <span className="hidden xs:inline">房号</span>
+              <span>{lobbyId}</span>
+            </button>
+
+            <div
+              className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs whitespace-nowrap"
+              style={{
+                background: 'rgba(255,255,255,0.04)',
+                border: '1px solid var(--panel-border)',
+                color: 'var(--text-muted)',
+              }}
+            >
+              <span>盲注</span>
+              <span className="font-mono font-semibold" style={{ color: 'var(--text-primary)' }}>
+                {gameState.smallBlind || 10}/{gameState.bigBlind || 20}
+              </span>
+              <span className="opacity-40">·</span>
+              <span style={{ color: 'var(--accent)' }}>{translateRoundName(gameState.currentRound)}</span>
+            </div>
+          </div>
+
+          {/* Right: QR Invite, Mobile Leaderboard, Hand History Drawer, Mobile Chat, Settings */}
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setShowQrModal(true)}
+              className="h-8 px-2.5 rounded-lg flex items-center gap-1 text-xs font-semibold transition-all hover:brightness-110 whitespace-nowrap"
+              title="扫码邀请好友直达本桌"
+              data-testid="toolbar-qr-btn"
+              style={{
+                background: 'var(--accent-soft)',
+                border: '1px solid var(--panel-border)',
+                color: 'var(--accent)',
+              }}
+            >
+              <IconQrCode size={14} />
+              <span>扫码</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShowMobileLeaderboard(true)}
+              className="sm:hidden h-8 w-8 rounded-lg flex items-center justify-center transition-all hover:brightness-125"
+              title="实时排行榜"
+              style={{
+                background: 'rgba(255,255,255,0.05)',
+                border: '1px solid var(--panel-border)',
+                color: 'var(--accent)',
+              }}
+            >
+              <IconTrophy size={14} />
+            </button>
+
+            <button
+              type="button"
+              onClick={requestHandHistory}
+              className="h-8 px-2 sm:px-2.5 rounded-lg flex items-center gap-1 text-xs font-medium transition-all hover:brightness-125 whitespace-nowrap"
+              title="牌局历史日志"
+              style={{
+                background: 'rgba(255,255,255,0.05)',
+                border: '1px solid var(--panel-border)',
+                color: 'var(--text-primary)',
+              }}
+            >
+              <IconHistory size={14} />
+              <span className="hidden sm:inline">日志</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleChatToggle}
+              className="sm:hidden h-8 w-8 rounded-lg flex items-center justify-center transition-all hover:brightness-125"
+              title={showChat ? '关闭聊天' : '牌桌聊天'}
+              style={{
+                background: showChat ? 'var(--accent-soft)' : 'rgba(255,255,255,0.05)',
+                border: `1px solid ${showChat ? 'var(--accent)' : 'var(--panel-border)'}`,
+                color: showChat ? 'var(--accent)' : 'var(--text-primary)',
+              }}
+            >
+              <IconChat size={14} />
+            </button>
+
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setShowSettings(!showSettings)}
+                className="h-8 w-8 rounded-lg flex items-center justify-center transition-all hover:brightness-125"
+                title="牌桌设置"
+                style={{
+                  background: showSettings ? 'var(--accent-soft)' : 'rgba(255,255,255,0.05)',
+                  border: `1px solid ${showSettings ? 'var(--accent)' : 'var(--panel-border)'}`,
+                  color: showSettings ? 'var(--accent)' : 'var(--text-primary)',
+                }}
+              >
+                <IconGear size={15} />
+              </button>
+              <SettingsPanel
+                showSettings={showSettings}
+                setShowSettings={setShowSettings}
+                theme={theme}
+                themes={themes}
+                onThemeChange={onThemeChange}
+                themeExpanded={themeExpanded}
+                setThemeExpanded={setThemeExpanded}
+                cardBackExpanded={cardBackExpanded}
+                setCardBackExpanded={setCardBackExpanded}
+                cardBackOptions={cardBackOptions}
+                cardBack={cardBack}
+                handleCardBackChange={handleCardBackChange}
+                seatViewFixed={seatViewFixed}
+                toggleSeatView={toggleSeatView}
+                soundEnabled={soundEnabled}
+                setSoundEnabled={setSoundEnabled}
+                showHandInfo={showHandInfo}
+                onToggleBeginner={onToggleBeginner}
+                isPaused={isPaused}
+                togglePause={togglePause}
+                isAdmin={isAdmin}
+                setResetConfirm={setResetConfirm}
+                requestHandHistory={requestHandHistory}
+                onReturnToLobby={onReturnToLobby}
+                performanceMode={performanceMode}
+                setPerformanceMode={setPerformanceMode}
+              />
+            </div>
+          </div>
+        </header>
+
+        {/* Playable Table Stage */}
+        <main
+          ref={(el) => {
+            tableContainerRef.current = el;
+            setContainerRef(el);
+          }}
+          className="relative flex-1 min-h-0 w-full overflow-hidden"
+        >
+          {/* Desktop floating chat button */}
           <button
-            onClick={() => setShowQrModal(true)}
-            className="rounded-full shadow-lg flex items-center justify-center gap-1.5 px-3 transition-all hover:brightness-110 text-xs font-semibold"
-            title="扫码邀请好友加入当前牌桌"
+            type="button"
+            onClick={handleChatToggle}
+            className="hidden sm:flex fixed bottom-4 left-4 rounded-full shadow-lg items-center justify-center transition-all hover:brightness-110"
+            title={showChat ? '关闭聊天' : '打开聊天'}
             style={{
+              zIndex: 70,
+              width: '42px',
               height: '42px',
               background: 'var(--panel-bg)',
               border: '1px solid var(--panel-border)',
               color: 'var(--accent)',
             }}
           >
-            <IconQrCode size={16} />
-            <span>扫码加入</span>
+            <IconChat />
           </button>
-          <div className="relative">
-            <button
-              onClick={() => setShowSettings(!showSettings)}
-              className="rounded-full shadow-lg flex items-center justify-center transition-all hover:brightness-110"
-              title="牌桌设置"
+
+          {/* Ready / Cancel Ready button before first hand */}
+          {!gameState.firstHandStarted &&
+            !gameState.handInProgress &&
+            currentPlayer &&
+            !currentPlayer.isSpectator && (
+              <div
+                className="fixed bottom-3 left-3 right-3 sm:left-auto sm:right-4 sm:bottom-4 z-50 backdrop-blur-md rounded-2xl p-2 shadow-xl"
+                style={{
+                  background: 'var(--panel-bg)',
+                  border: '1px solid var(--panel-border)',
+                  paddingBottom: 'max(8px, env(safe-area-inset-bottom))',
+                }}
+              >
+                <button
+                  type="button"
+                  onClick={toggleReady}
+                  className={`action-btn w-full sm:w-auto ${currentPlayer.ready ? 'action-btn--fold' : 'action-btn--call'}`}
+                >
+                  <IconCheck size={14} />
+                  {currentPlayer.ready ? '取消准备' : '准备就绪'}
+                </button>
+              </div>
+            )}
+
+          <Leaderboard
+            players={gameState.players}
+            currentRound={gameState.currentRound}
+            mobileOpen={showMobileLeaderboard}
+            onMobileClose={() => setShowMobileLeaderboard(false)}
+          />
+
+          <Table
+            tableRef={tableRef}
+            gameState={gameState}
+            newCardIndices={newCardIndices}
+            prevCommunityLengthRef={{
+              current: newCardIndices.length
+                ? gameState.communityCards.length - newCardIndices.length
+                : 0,
+            }}
+            isMobilePortrait={isMobilePortrait}
+          />
+
+          {visibleChipStacks.map((stack) => (
+            <div
+              key={stack.id}
+              className="z-10"
               style={{
-                width: '42px',
-                height: '42px',
-                background: 'var(--panel-bg)',
-                border: '1px solid var(--panel-border)',
-                color: showSettings ? 'var(--accent)' : 'var(--text-muted)',
+                position: 'absolute',
+                left: stack.x,
+                top: stack.y,
+                marginLeft: -20,
+                marginTop: -20,
+                pointerEvents: 'none',
               }}
             >
-              <IconGear />
-            </button>
-            <SettingsPanel
-              showSettings={showSettings}
-              setShowSettings={setShowSettings}
-              theme={theme}
-              themes={themes}
-              onThemeChange={onThemeChange}
-              themeExpanded={themeExpanded}
-              setThemeExpanded={setThemeExpanded}
-              cardBackExpanded={cardBackExpanded}
-              setCardBackExpanded={setCardBackExpanded}
-              cardBackOptions={cardBackOptions}
-              cardBack={cardBack}
-              handleCardBackChange={handleCardBackChange}
-              seatViewFixed={seatViewFixed}
-              toggleSeatView={toggleSeatView}
-              soundEnabled={soundEnabled}
-              setSoundEnabled={setSoundEnabled}
-              showHandInfo={showHandInfo}
-              onToggleBeginner={onToggleBeginner}
-              isPaused={isPaused}
-              togglePause={togglePause}
-              isAdmin={isAdmin}
-              setResetConfirm={setResetConfirm}
-              requestHandHistory={requestHandHistory}
-              onReturnToLobby={onReturnToLobby}
-              performanceMode={performanceMode}
-              setPerformanceMode={setPerformanceMode}
+              <ChipStack
+                amount={isMobilePortrait ? stack.currentBet : stack.chips}
+                currentBet={stack.currentBet}
+              />
+            </div>
+          ))}
+
+          {activePlayersList.map((p, idx) => (
+            <PlayerSeat
+              key={p.id}
+              p={p}
+              idx={idx}
+              pos={playerPositions[p.id]}
+              isMobilePortrait={isMobilePortrait}
             />
-          </div>
-        </div>
+          ))}
 
-        <Leaderboard
-          players={gameState.players}
-          currentRound={gameState.currentRound}
-        />
+          {animatingChips.map((chip) => (
+            <AnimatedChip
+              key={chip.id}
+              value={chip.value}
+              from={chip.from}
+              to={chip.to}
+              duration={chip.duration}
+              onComplete={() => removeChipAnimation(chip.id)}
+            />
+          ))}
 
-        <Table
-          tableContainerRef={tableContainerRef}
-          tableRef={tableRef}
-          gameState={gameState}
-          newCardIndices={newCardIndices}
-          prevCommunityLengthRef={{
-            current: newCardIndices.length
-              ? gameState.communityCards.length - newCardIndices.length
-              : 0,
-          }}
-        />
+          {(myTurn || canReveal) && (
+            <ActionButtons
+              onFold={() => handleAction('fold')}
+              onCheck={() => handleAction('check')}
+              onCall={() => handleAction('call')}
+              onRaise={(amt) => handleAction('raise', amt)}
+              onAllIn={() => handleAction('allin')}
+              toCall={toCall}
+              minRaise={gameState.minRaise || gameState.bigBlind || MIN_RAISE}
+              playerChips={currentPlayer?.chips || 0}
+              currentPot={gameState.totalPot}
+              myTurn={myTurn && !isPaused}
+              canReveal={canReveal}
+              onReveal={handleRevealCards}
+            />
+          )}
 
-        {chipStacks.map((stack) => (
-          <div
-            key={stack.id}
-            style={{
-              position: 'absolute',
-              left: stack.x,
-              top: stack.y,
-              marginLeft: -20,
-              marginTop: -20,
-              pointerEvents: 'none',
-            }}
-          >
-            <ChipStack amount={stack.chips} currentBet={stack.currentBet} />
-          </div>
-        ))}
-
-        {activePlayersList.map((p, idx) => (
-          <PlayerSeat
-            key={p.id}
-            p={p}
-            idx={idx}
-            pos={playerPositions[p.id]}
+          <GameOverlays
+            gameState={gameState}
+            currentPlayer={currentPlayer}
+            isPaused={isPaused}
+            winningHandName={winningHandName}
+            systemMessage={systemMessage}
+            sideBetWin={sideBetWin}
+            achievementToast={achievementToast}
+            showChat={showChat}
+            setShowChat={setShowChat}
+            chatMessages={chatMessages}
+            handleSendChat={handleSendChat}
+            showHistory={showHistory}
+            setShowHistory={setShowHistory}
+            handHistory={handHistory}
+            resetConfirm={resetConfirm}
+            setResetConfirm={setResetConfirm}
+            resetLobby={resetLobby}
+            ws={ws}
+            playerId={playerId}
+            sitIn={sitIn}
+            dealerMessage={gameState?.dealerMessage}
           />
-        ))}
 
-        {animatingChips.map((chip) => (
-          <AnimatedChip
-            key={chip.id}
-            value={chip.value}
-            from={chip.from}
-            to={chip.to}
-            duration={chip.duration}
-            onComplete={() => removeChipAnimation(chip.id)}
+          <QrInviteModal
+            isOpen={showQrModal}
+            onClose={() => setShowQrModal(false)}
+            lobbyId={lobbyId}
+            lobbyName={gameState?.lobbyName || ''}
           />
-        ))}
-
-        {(myTurn || canReveal) && (
-          <ActionButtons
-            onFold={() => handleAction('fold')}
-            onCheck={() => handleAction('check')}
-            onCall={() => handleAction('call')}
-            onRaise={(amt) => handleAction('raise', amt)}
-            onAllIn={() => handleAction('allin')}
-            toCall={toCall}
-            minRaise={gameState.minRaise || gameState.bigBlind || MIN_RAISE}
-            playerChips={currentPlayer?.chips || 0}
-            currentPot={gameState.totalPot}
-            myTurn={myTurn && !isPaused}
-            canReveal={canReveal}
-            onReveal={handleRevealCards}
-          />
-        )}
-
-        <GameOverlays
-          gameState={gameState}
-          currentPlayer={currentPlayer}
-          isPaused={isPaused}
-          winningHandName={winningHandName}
-          systemMessage={systemMessage}
-          sideBetWin={sideBetWin}
-          achievementToast={achievementToast}
-          showChat={showChat}
-          setShowChat={setShowChat}
-          chatMessages={chatMessages}
-          handleSendChat={handleSendChat}
-          showHistory={showHistory}
-          setShowHistory={setShowHistory}
-          handHistory={handHistory}
-          resetConfirm={resetConfirm}
-          setResetConfirm={setResetConfirm}
-          resetLobby={resetLobby}
-          ws={ws}
-          playerId={playerId}
-          sitIn={sitIn}
-          dealerMessage={gameState?.dealerMessage}
-        />
-        <QrInviteModal
-          isOpen={showQrModal}
-          onClose={() => setShowQrModal(false)}
-          lobbyId={lobbyId}
-          lobbyName={gameState?.lobbyName || ''}
-        />
+        </main>
       </div>
     </GameContext.Provider>
   );
