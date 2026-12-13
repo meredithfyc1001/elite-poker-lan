@@ -19,20 +19,35 @@ export function createMessageRouter(deps) {
     generalChat,
     timerUtils,
     broadcastDealerMessage,
+    disconnectedSessions,
   } = deps;
 
   return function route(msg, ws) {
     const { type } = msg;
     if (type === 'join') {
-      lobbyHandlers.handleJoin(msg, ws, clientRegistry, broadcastLobbyList, broadcastOnlinePlayers, generalChat);
+      lobbyHandlers.handleJoin(
+        msg,
+        ws,
+        clientRegistry,
+        broadcastLobbyList,
+        broadcastOnlinePlayers,
+        generalChat,
+        lobbyManager,
+        disconnectedSessions,
+        broadcastGameState,
+        setupLobbyCallbacks,
+        timerUtils
+      );
+    } else if (type === 'logout') {
+      lobbyHandlers.handleLogout(ws, clientRegistry, disconnectedSessions);
     } else if (type === 'createLobby') {
       lobbyHandlers.handleCreateLobby(msg, ws, clientRegistry, lobbyManager, broadcastGameState, broadcastSystemMessage, broadcastLobbyList, broadcastOnlinePlayers, setupLobbyCallbacks);
     } else if (type === 'joinLobby') {
       lobbyHandlers.handleJoinLobby(msg, ws, clientRegistry, lobbyManager, broadcastGameState, broadcastSystemMessage, broadcastLobbyList, broadcastOnlinePlayers, setupLobbyCallbacks);
     } else if (type === 'leaveLobby') {
-      lobbyHandlers.handleLeaveLobby(ws, clientRegistry, lobbyManager, broadcastGameState, broadcastDealerMessage, broadcastLobbyList, broadcastOnlinePlayers);
+      lobbyHandlers.handleLeaveLobby(ws, clientRegistry, lobbyManager, broadcastGameState, broadcastDealerMessage, broadcastLobbyList, broadcastOnlinePlayers, disconnectedSessions);
     } else if (type === 'returnToLobby') {
-      lobbyHandlers.handleReturnToLobby(ws, clientRegistry, lobbyManager, broadcastGameState, broadcastDealerMessage, broadcastLobbyList, broadcastOnlinePlayers, timerUtils.clearAllTimers);
+      lobbyHandlers.handleReturnToLobby(ws, clientRegistry, lobbyManager, broadcastGameState, broadcastDealerMessage, broadcastLobbyList, broadcastOnlinePlayers, timerUtils.clearAllTimers, disconnectedSessions);
     } else if (type === 'listLobbies') {
       lobbyHandlers.handleListLobbies(ws, clientRegistry, broadcastLobbyList, broadcastOnlinePlayers);
     } else if (type === 'lobbyChat') {
@@ -63,6 +78,8 @@ export function createMessageRouter(deps) {
       lobbyHandlers.handleSetPassword(msg, ws, clientRegistry, lobbyManager);
     } else if (type === 'getHandHistory') {
       lobbyHandlers.handleGetHandHistory(msg, ws, clientRegistry, lobbyManager);
+    } else if (type === 'requestState') {
+      lobbyHandlers.handleRequestState(ws, clientRegistry, lobbyManager);
     } else if (type === 'privateMessage') {
       gameHandlers.handlePrivateMessage(msg, ws, clientRegistry, lobbyManager);
     }

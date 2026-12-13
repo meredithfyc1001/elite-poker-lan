@@ -42,12 +42,19 @@ export function stopTurnTimerBroadcast(lobbyId) {
     clearInterval(timerData.interval);
     timerData.interval = null;
   }
+  if (timerData?.fallbackTimeoutId) {
+    clearTimeout(timerData.fallbackTimeoutId);
+    timerData.fallbackTimeoutId = null;
+  }
 }
 
 export function removeTurnTimer(lobbyId) {
   const timerData = lobbyTimers.get(lobbyId);
   if (timerData?.interval) {
     clearInterval(timerData.interval);
+  }
+  if (timerData?.fallbackTimeoutId) {
+    clearTimeout(timerData.fallbackTimeoutId);
   }
   lobbyTimers.delete(lobbyId);
 }
@@ -64,6 +71,29 @@ export function clearTimer(ws, clientRegistry) {
   }
 }
 
+function executeAutoAction(playerId, lobbyId, lobbyManager, broadcastGameState) {
+  const lobbyNow = lobbyManager.getLobby(lobbyId);
+  if (!lobbyNow || lobbyNow.game.paused) return;
+  const player = lobbyNow.game.players.find(p => p.id === playerId);
+  if (!player || player.folded || player.isAllIn) {
+    stopTurnTimerBroadcast(lobbyId);
+    return;
+  }
+  const currentTurnPlayer = lobbyNow.game.getState().currentPlayerId;
+  if (currentTurnPlayer !== playerId) {
+    stopTurnTimerBroadcast(lobbyId);
+    return;
+  }
+  const toCall = lobbyNow.game.currentBet - player.currentBet;
+  if (toCall === 0) {
+    lobbyNow.game.playerAction(playerId, 'check');
+  } else {
+    lobbyNow.game.playerAction(playerId, 'fold');
+  }
+  broadcastGameState(lobbyId);
+  stopTurnTimerBroadcast(lobbyId);
+}
+
 export function setAutoActionTimer(ws, playerId, lobbyId, lobbyManager, clientRegistry, broadcastGameState) {
   const lobby = lobbyManager.getLobby(lobbyId);
   if (!lobby || lobby.game.paused) return;
@@ -74,26 +104,7 @@ export function setAutoActionTimer(ws, playerId, lobbyId, lobbyManager, clientRe
   startTurnTimerBroadcast(lobbyId, playerId);
 
   const timeoutId = setTimeout(() => {
-    const lobbyNow = lobbyManager.getLobby(lobbyId);
-    if (!lobbyNow || lobbyNow.game.paused) return;
-    const player = lobbyNow.game.players.find(p => p.id === playerId);
-    if (!player || player.folded || player.isAllIn) {
-      stopTurnTimerBroadcast(lobbyId);
-      return;
-    }
-    const currentTurnPlayer = lobbyNow.game.getState().currentPlayerId;
-    if (currentTurnPlayer !== playerId) {
-      stopTurnTimerBroadcast(lobbyId);
-      return;
-    }
-    const toCall = lobbyNow.game.currentBet - player.currentBet;
-    if (toCall === 0) {
-      lobbyNow.game.playerAction(playerId, 'check');
-    } else {
-      lobbyNow.game.playerAction(playerId, 'fold');
-    }
-    broadcastGameState(lobbyId);
-    stopTurnTimerBroadcast(lobbyId);
+    executeAutoAction(playerId, lobbyId, lobbyManager, broadcastGameState);
     client.timeoutId = null;
   }, TURN_TIMEOUT_MS);
 
@@ -128,6 +139,12 @@ export function ensureTurnTimer(lobbyId, lobbyManager, clientRegistry, broadcast
       setAutoActionTimer(targetWs, currentId, lobbyId, lobbyManager, clientRegistry, broadcastGameState);
     } else {
       startTurnTimerBroadcast(lobbyId, currentId);
+      const entry = lobbyTimers.get(lobbyId);
+      if (entry) {
+        entry.fallbackTimeoutId = setTimeout(() => {
+          executeAutoAction(currentId, lobbyId, lobbyManager, broadcastGameState);
+        }, TURN_TIMEOUT_MS);
+      }
     }
   } else if (!timerData.interval) {
     startTurnTimerBroadcast(lobbyId, currentId, timerData.turnStartTime);

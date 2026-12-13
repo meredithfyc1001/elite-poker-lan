@@ -10,6 +10,7 @@
   ],
   "scripts": {
     "lan": "node scripts/start-lan.js",
+    "lan:rebuild": "node scripts/start-lan.js --rebuild",
     "start": "node scripts/start-lan.js",
     "build": "node scripts/start-lan.js --build-only",
     "dev:backend": "npm --prefix backend run dev",

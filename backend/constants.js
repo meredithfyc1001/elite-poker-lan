@@ -13,3 +13,4 @@ export const MAX_NAME_LENGTH = 15;
 export const REVEAL_STEP_DELAY_MS = 2000;
 export const AUTO_HAND_START_DELAY_MS = 7000;
 export const RESUME_HAND_START_DELAY_MS = 4000;
+export const RECONNECT_GRACE_MS = 60000;

@@ -814,6 +814,7 @@ export default function GameTable({
               minRaise={gameState.minRaise || gameState.bigBlind || MIN_RAISE}
               playerChips={currentPlayer?.chips || 0}
               currentPot={gameState.totalPot}
+              holeCards={currentPlayer?.holeCards || []}
               myTurn={myTurn && !isPaused}
               canReveal={canReveal}
               onReveal={handleRevealCards}

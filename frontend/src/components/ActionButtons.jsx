@@ -1,10 +1,30 @@
 import React, { useState, useEffect } from 'react';
-import { IconX, IconCheck, IconArrowUp, IconZap, IconEye } from './icons.jsx';
+import { IconX, IconCheck, IconArrowUp, IconZap, IconEye, getSuitIcon } from './icons.jsx';
 
 function formatAmount(value) {
   if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(1).replace(/\.0$/, '')}M`;
   if (value >= 10_000) return `${(value / 1_000).toFixed(1).replace(/\.0$/, '')}K`;
   return String(value);
+}
+
+function MiniCardBadge({ card }) {
+  if (!card || card.hidden || !card.rank) return null;
+  const Suit = getSuitIcon(card.suit);
+  const isRed = card.suit === '♥' || card.suit === '♦';
+  return (
+    <span
+      className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md font-extrabold text-xs shadow-sm border"
+      style={{
+        backgroundColor: '#ffffff',
+        borderColor: 'rgba(15, 23, 42, 0.25)',
+        color: isRed ? '#dc2626' : '#0f172a',
+        lineHeight: 1.1,
+      }}
+    >
+      <span>{card.rank}</span>
+      {Suit && <Suit size={10} />}
+    </span>
+  );
 }
 
 export default function ActionButtons({
@@ -17,6 +37,7 @@ export default function ActionButtons({
   minRaise,
   playerChips,
   currentPot,
+  holeCards = [],
   myTurn,
   canReveal,
   onReveal,
@@ -98,23 +119,39 @@ export default function ActionButtons({
   const parsedVal = parseRaiseAmount();
   const isSelectedAllIn = parsedVal >= playerChips;
   const effectiveCall = Math.min(toCall, playerChips);
+  const visibleHoleCards = (holeCards || []).filter((c) => c && !c.hidden && c.rank);
 
   return (
     <div
-      className="fixed bottom-0 left-0 right-0 sm:left-auto sm:bottom-4 sm:right-4 z-[60] flex flex-col items-stretch sm:items-end gap-2 px-2.5 pt-1.5 sm:p-0 pointer-events-none"
+      className="fixed bottom-0 left-0 right-0 sm:left-auto sm:bottom-4 sm:right-4 z-[60] flex flex-col items-stretch sm:items-end gap-1.5 px-2.5 pt-1 sm:p-0 pointer-events-none"
       data-testid="action-dock"
-      style={{ paddingBottom: 'max(10px, env(safe-area-inset-bottom))' }}
+      style={{ paddingBottom: 'max(8px, env(safe-area-inset-bottom))' }}
     >
-      {/* Compact non-blocking raise panel (sits low above bottom dock, never obscures center community cards) */}
+      {/* Compact non-blocking raise panel with inline Hero hole cards + remaining chips on mobile (BUG-004) */}
       {raiseOpen && (
         <div className="raise-panel pointer-events-auto w-full sm:w-[320px]" data-testid="raise-panel">
           <div className="raise-panel-header">
-            <span className="raise-panel-label">{isBet ? '下注金额' : '加注投入'}</span>
-            <div className="flex items-center gap-2">
+            {/* Mobile inline Hero summary so own hole cards + remaining chips stay visible while raising */}
+            <div className="flex sm:hidden items-center gap-1.5 min-w-0" data-testid="raise-hero-strip">
+              <div className="flex items-center gap-1 shrink-0">
+                {visibleHoleCards.map((card, i) => (
+                  <MiniCardBadge key={i} card={card} />
+                ))}
+              </div>
+              <span className="text-[11px] font-mono font-bold truncate" style={{ color: '#5fd08a' }}>
+                余 {formatAmount(playerChips)}
+              </span>
+            </div>
+
+            {/* Desktop label */}
+            <span className="hidden sm:inline raise-panel-label">{isBet ? '下注金额' : '加注投入'}</span>
+
+            <div className="flex items-center gap-1.5 shrink-0">
               <input
                 type="text"
                 inputMode="numeric"
                 className="raise-input"
+                aria-label={isBet ? '下注金额' : '加注投入'}
                 value={raiseAmountStr}
                 onChange={(e) => setRaiseAmountStr(e.target.value.replace(/[^0-9]/g, ''))}
                 onBlur={() => setRaiseAmountStr(String(parseRaiseAmount()))}

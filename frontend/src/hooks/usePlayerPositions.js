@@ -12,20 +12,38 @@ const DESKTOP_ANGLES_DEG = {
 };
 
 // Dedicated mobile portrait normalized coordinates [xRatio, yRatio] inside usable stage
-// Leaves center corridor (y ~ 0.36..0.54) clear for community cards and pot
-const MOBILE_SLOTS = {
-  1: [[0.5, 0.87]],
-  2: [[0.5, 0.87], [0.5, 0.11]],
-  3: [[0.5, 0.87], [0.20, 0.21], [0.80, 0.21]],
-  4: [[0.5, 0.87], [0.16, 0.62], [0.5, 0.10], [0.84, 0.62]],
-  5: [[0.5, 0.87], [0.16, 0.63], [0.19, 0.20], [0.81, 0.20], [0.84, 0.63]],
+// Guarantees zero overlap with 5-card community board corridor AND expanded raise panel
+const MOBILE_SLOTS_STANDARD = {
+  1: [[0.5, 0.88]],
+  2: [[0.5, 0.88], [0.5, 0.08]],
+  3: [[0.5, 0.88], [0.16, 0.22], [0.84, 0.22]],
+  4: [[0.5, 0.88], [0.15, 0.61], [0.5, 0.08], [0.85, 0.61]],
+  5: [[0.5, 0.88], [0.15, 0.61], [0.16, 0.22], [0.84, 0.22], [0.85, 0.61]],
   6: [
-    [0.5, 0.87],   // Seat 0: Hero (bottom center)
-    [0.155, 0.63], // Seat 1: Left-lower
-    [0.155, 0.25], // Seat 2: Left-upper
-    [0.5, 0.10],   // Seat 3: Top-center
-    [0.845, 0.25], // Seat 4: Right-upper
-    [0.845, 0.63], // Seat 5: Right-lower
+    [0.5, 0.88],  // Seat 0: Hero (bottom center)
+    [0.145, 0.61], // Seat 1: Left-lower
+    [0.145, 0.22], // Seat 2: Left-upper
+    [0.5, 0.075],  // Seat 3: Top-center
+    [0.855, 0.22], // Seat 4: Right-upper
+    [0.855, 0.61], // Seat 5: Right-lower
+  ],
+};
+
+// Extra-compact portrait phones (e.g. 375x667 where stageH ≈ 619px):
+// Explicitly separates Seat 2/4 (bottom <= 178px), 5-card board (220..286px), Seat 1/5 (310..394px), and Hero/Raise (415..535px)
+const MOBILE_SLOTS_COMPACT = {
+  1: [[0.5, 0.88]],
+  2: [[0.5, 0.88], [0.5, 0.085]],
+  3: [[0.5, 0.88], [0.155, 0.24], [0.845, 0.24]],
+  4: [[0.5, 0.88], [0.145, 0.645], [0.5, 0.085], [0.855, 0.645]],
+  5: [[0.5, 0.88], [0.145, 0.645], [0.155, 0.24], [0.845, 0.24], [0.855, 0.645]],
+  6: [
+    [0.5, 0.88],   // Seat 0: Hero (bottom center)
+    [0.145, 0.645], // Seat 1: Left-lower (top ~304, strictly below 5-card board bottom ~286)
+    [0.145, 0.245], // Seat 2: Left-upper (bottom ~174, strictly above pot/board top ~194)
+    [0.5, 0.085],   // Seat 3: Top-center (bottom ~88, strictly above mobile toast ~100+)
+    [0.855, 0.245], // Seat 4: Right-upper
+    [0.855, 0.645], // Seat 5: Right-lower
   ],
 };
 
@@ -80,14 +98,17 @@ export function usePlayerPositions(gameState, playerId, seatViewFixed) {
     }
 
     if (mobile) {
-      // Reserve bottom dock height (~90px) so Hero seat and Dealer badge sit cleanly above bottom action bar
-      const bottomReserve = 92;
+      // Reserve bottom dock height (~80px on compact 667px screens, ~88px on taller phones)
+      const isCompactHeight = stageH < 660;
+      const bottomReserve = isCompactHeight ? 80 : 88;
       const usableH = Math.max(320, stageH - bottomReserve);
-      const sideMargin = 54;
-      const topMargin = 46;
-      const heroBottomY = Math.min(usableH - 58, stageH - bottomReserve - 58);
+      const sideMargin = 52;
+      const topMargin = 44;
+      const heroHalfH = 56;
+      const heroBottomY = usableH - heroHalfH - 4;
 
-      const slots = MOBILE_SLOTS[total];
+      const slotsMap = isCompactHeight ? MOBILE_SLOTS_COMPACT : MOBILE_SLOTS_STANDARD;
+      const slots = slotsMap[total];
       orderedPlayers.forEach((p, idx) => {
         const isSelfSeat = idx === 0 && p.id === playerId;
         let x;
@@ -104,11 +125,11 @@ export function usePlayerPositions(gameState, playerId, seatViewFixed) {
           y = usableH / 2 + ry * Math.sin(angle);
         }
 
-        const halfW = isSelfSeat ? 78 : 53;
-        const halfH = isSelfSeat ? 58 : 44;
+        const halfW = isSelfSeat ? 76 : 51;
+        const halfH = isSelfSeat ? heroHalfH : 42;
         newPositions[p.id] = {
-          x: clamp(x, halfW + 4, stageW - halfW - 4),
-          y: clamp(y, halfH + 4, usableH - halfH - 2),
+          x: clamp(x, halfW + 3, stageW - halfW - 3),
+          y: clamp(y, halfH + 3, usableH - halfH - 2),
         };
         ids.push(p.id);
       });

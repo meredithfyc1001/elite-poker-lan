@@ -87,11 +87,17 @@ const GameOverlays = React.memo(function GameOverlays({
       )}
 
       {systemMessage ? (
-        <div className="fixed top-14 left-1/2 -translate-x-1/2 z-[85] bg-amber-500 text-slate-950 text-xs sm:text-sm font-bold px-4 py-1.5 rounded-full shadow-lg animate-bounce max-w-[90vw] text-center">
+        <div
+          data-testid="table-announcement"
+          className="fixed top-[142px] sm:top-14 left-1/2 -translate-x-1/2 z-[85] bg-amber-500 text-slate-950 text-[11px] sm:text-sm font-bold px-2.5 sm:px-4 py-1 sm:py-1.5 rounded-full shadow-lg max-w-[162px] sm:max-w-[90vw] text-center truncate pointer-events-none"
+        >
           {systemMessage}
         </div>
       ) : displayedDealerMsg ? (
-        <div className="fixed top-14 left-1/2 -translate-x-1/2 z-[80] bg-amber-700/95 text-white text-xs sm:text-sm font-semibold px-4 py-1.5 rounded-full shadow-lg animate-fadeIn max-w-[90vw] text-center truncate">
+        <div
+          data-testid="table-announcement"
+          className="fixed top-[142px] sm:top-14 left-1/2 -translate-x-1/2 z-[80] bg-amber-700/95 text-white text-[11px] sm:text-sm font-semibold px-2.5 sm:px-4 py-1 sm:py-1.5 rounded-full shadow-lg animate-fadeIn max-w-[162px] sm:max-w-[90vw] text-center truncate pointer-events-none"
+        >
           {displayedDealerMsg}
         </div>
       ) : null}

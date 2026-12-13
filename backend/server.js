@@ -13,7 +13,7 @@ import { createMessageRouter } from './MessageRouter.js';
 import { BroadcastScheduler } from './BroadcastScheduler.js';
 import * as timerUtils from './utils/timerUtils.js';
 import { getDealerMessage } from './game/dealerMessages.js';
-import { MAX_NAME_LENGTH, CHAT_HISTORY_SIZE } from './constants.js';
+import { MAX_NAME_LENGTH, CHAT_HISTORY_SIZE, RECONNECT_GRACE_MS } from './constants.js';
 import { logger } from './utils/logger.js';
 import { detectLanInfo } from './lanDetector.js';
 
@@ -55,6 +55,7 @@ const wss = new WebSocketServer({ server });
 
 const lobbyManager = new LobbyManager();
 const clientRegistry = new ClientRegistry();
+const disconnectedSessions = new Map();
 const generalChat = [];
 
 timerUtils.setTurnTimerRefs({ lobbyManager, clientRegistry, broadcastGameState });
@@ -173,6 +174,7 @@ const messageRouter = createMessageRouter({
   CHAT_HISTORY_SIZE,
   broadcastDealerMessage,
   getDealerMessage,
+  disconnectedSessions,
 });
 
 const scheduler = new BroadcastScheduler(lobbyManager, clientRegistry, {
@@ -200,19 +202,65 @@ wss.on('connection', (ws) => {
 
   ws.on('close', () => {
     const client = clientRegistry.get(ws);
-    if (client) {
-      if (client.lobbyId) {
-        lobbyManager.leaveLobby(client.lobbyId, client.playerId);
-        broadcastGameState(client.lobbyId);
-        const msg = getDealerMessage('playerLeft', { name: client.name || '一位玩家' });
-        broadcastDealerMessage(client.lobbyId, msg);
-        timerUtils.clearAllTimers(client.lobbyId, clientRegistry);
-      }
-      timerUtils.clearTimer(ws, clientRegistry);
-      clientRegistry.remove(ws);
-      broadcastLobbyList();
-      broadcastOnlinePlayers();
+    if (!client) return;
+
+    timerUtils.clearTimer(ws, clientRegistry);
+    clientRegistry.remove(ws);
+
+    if (client.superseded) {
+      return;
     }
+
+    const lobby = client.lobbyId ? lobbyManager.getLobby(client.lobbyId) : null;
+    const playerObj = lobby?.game?.players?.find((p) => p.id === client.playerId);
+
+    if (lobby && playerObj && !client.explicitLogout) {
+      playerObj.disconnected = true;
+      broadcastGameState(client.lobbyId);
+
+      const prev = disconnectedSessions.get(client.playerId);
+      if (prev?.timerId) clearTimeout(prev.timerId);
+
+      const { lobbyId, playerId, reconnectToken } = client;
+      const playerName = client.name || '一位玩家';
+      const timerId = setTimeout(() => {
+        disconnectedSessions.delete(playerId);
+        const currentLobby = lobbyManager.getLobby(lobbyId);
+        if (!currentLobby) return;
+        const stillOnline = [...clientRegistry.entries()].some(
+          ([sock, c]) => c.playerId === playerId && sock.readyState === 1
+        );
+        if (stillOnline) return;
+
+        lobbyManager.leaveLobby(lobbyId, playerId);
+        broadcastGameState(lobbyId);
+        const msg = getDealerMessage('playerLeft', { name: playerName });
+        broadcastDealerMessage(lobbyId, msg);
+        broadcastLobbyList();
+        broadcastOnlinePlayers();
+      }, RECONNECT_GRACE_MS);
+
+      disconnectedSessions.set(playerId, {
+        playerId,
+        reconnectToken,
+        name: playerName,
+        lobbyId,
+        timerId,
+      });
+
+      timerUtils.ensureTurnTimer(lobbyId, lobbyManager, clientRegistry, broadcastGameState);
+      return;
+    }
+
+    if (client.lobbyId) {
+      lobbyManager.leaveLobby(client.lobbyId, client.playerId);
+      broadcastGameState(client.lobbyId);
+      const msg = getDealerMessage('playerLeft', { name: client.name || '一位玩家' });
+      broadcastDealerMessage(client.lobbyId, msg);
+      timerUtils.clearAllTimers(client.lobbyId, clientRegistry);
+    }
+    broadcastLobbyList();
+    broadcastOnlinePlayers();
   });
 });
 

@@ -86,29 +86,29 @@ export { patternDefs };
 function getSizeClasses({ isCommunity, isSelf, compact }) {
   if (isCommunity) {
     return {
-      box: 'w-[44px] h-[62px] sm:w-[60px] sm:h-[84px]',
-      rank: 'text-[15px] sm:text-[18px]',
-      cornerSuit: 10,
-      centerSuit: 24,
-      medallion: 20,
+      box: 'w-[40px] h-[56px] sm:w-[60px] sm:h-[84px]',
+      rank: 'text-[14px] sm:text-[18px]',
+      cornerSuit: 9,
+      centerSuit: 19,
+      medallion: 18,
     };
   }
   if (isSelf) {
     return {
-      box: 'w-[50px] h-[70px] sm:w-[60px] sm:h-[84px]',
+      box: 'w-[48px] h-[68px] sm:w-[60px] sm:h-[84px]',
       rank: 'text-[16px] sm:text-[18px]',
-      cornerSuit: 11,
-      centerSuit: 26,
+      cornerSuit: 10,
+      centerSuit: 24,
       medallion: 22,
     };
   }
   if (compact) {
     return {
-      box: 'w-[30px] h-[42px] sm:w-[48px] sm:h-[68px]',
-      rank: 'text-[11px] sm:text-[14px]',
-      cornerSuit: 8,
-      centerSuit: 15,
-      medallion: 14,
+      box: 'w-[28px] h-[40px] sm:w-[48px] sm:h-[68px]',
+      rank: 'text-[10px] sm:text-[14px]',
+      cornerSuit: 7,
+      centerSuit: 14,
+      medallion: 13,
     };
   }
   return {

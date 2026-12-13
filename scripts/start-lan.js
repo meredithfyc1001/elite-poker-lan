@@ -11,17 +11,36 @@ const frontendDir = path.join(rootDir, 'frontend');
 const frontendDistIndex = path.join(frontendDir, 'dist', 'index.html');
 
 const args = new Set(process.argv.slice(2));
-const forceRebuild = args.has('--rebuild');
+const forceRebuild =
+  args.has('--rebuild') ||
+  process.env.npm_config_rebuild === 'true';
 const buildOnly = args.has('--build-only');
 const isWin = process.platform === 'win32';
 
 function runNpm(npmArgs, cwd) {
-  const result = spawnSync('npm', npmArgs, {
-    cwd,
-    stdio: 'inherit',
-    shell: isWin,
-    env: process.env,
-  });
+  const npmExecPath = process.env.npm_execpath;
+  let result;
+
+  // Prefer spawning npm's JS entrypoint directly via process.execPath (zero shell: true / zero DEP0190 on Windows Node 22)
+  if (npmExecPath && fs.existsSync(npmExecPath)) {
+    result = spawnSync(process.execPath, [npmExecPath, ...npmArgs], {
+      cwd,
+      stdio: 'inherit',
+      env: process.env,
+    });
+  } else if (isWin) {
+    result = spawnSync(process.env.ComSpec || 'cmd.exe', ['/d', '/s', '/c', 'npm', ...npmArgs], {
+      cwd,
+      stdio: 'inherit',
+      env: process.env,
+    });
+  } else {
+    result = spawnSync('npm', npmArgs, {
+      cwd,
+      stdio: 'inherit',
+      env: process.env,
+    });
+  }
 
   if (result.error) {
     console.error(`[LAN] 执行 npm ${npmArgs.join(' ')} 失败:`, result.error.message);
@@ -54,7 +73,7 @@ function ensureFrontendBuild() {
 
   const needsBuild = forceRebuild || buildOnly || !fs.existsSync(frontendDistIndex);
   if (!needsBuild) {
-    console.log('[LAN] 已检测到前端生产构建产物 (frontend/dist)，跳过构建（传入 --rebuild 可强制重新构建）。');
+    console.log('[LAN] 已检测到前端生产构建产物 (frontend/dist)，跳过构建（执行 npm run lan:rebuild 或 npm run lan -- --rebuild 可强制重新构建）。');
     return;
   }
 

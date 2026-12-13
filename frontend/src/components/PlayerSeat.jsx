@@ -75,11 +75,14 @@ const PlayerSeat = React.memo(function PlayerSeat({ p, idx, pos, isMobilePortrai
     : 'var(--text-muted)';
 
   const seatWidthClass = isMobilePortrait
-    ? (isSelf ? 'w-[148px] p-1.5' : 'w-[102px] p-1.5')
+    ? (isSelf ? 'w-[144px] p-1.5' : 'w-[98px] p-1')
     : 'w-44 p-2';
 
   return (
     <div
+      data-testid="player-seat"
+      data-is-self={isSelf ? 'true' : 'false'}
+      data-player-name={p.name}
       className="absolute transition-all duration-300 flex items-center z-20"
       style={{ left: pos.x, top: pos.y, transform: 'translate(-50%, -50%)' }}
     >
@@ -117,6 +120,7 @@ const PlayerSeat = React.memo(function PlayerSeat({ p, idx, pos, isMobilePortrai
           ref={cardRef}
           className={`relative ${seatWidthClass} rounded-xl shadow-xl backdrop-blur-sm transition-all duration-300
           ${p.folded ? 'opacity-60 grayscale' : ''}
+          ${p.disconnected ? 'opacity-75' : ''}
           ${p.isAllIn ? 'ring-2 ring-red-500' : ''}
           ${isWinner ? 'ring-4 ring-yellow-400 shadow-lg shadow-yellow-500/50' : ''}
           ${isReady ? 'ready-glow ring-2' : ''}`}
@@ -131,7 +135,7 @@ const PlayerSeat = React.memo(function PlayerSeat({ p, idx, pos, isMobilePortrai
               <span className="text-[9px] font-bold shrink-0" style={{ color: 'var(--text-muted)' }}>#{idx + 1}</span>
             )}
             <span
-              className={`${compactOpponent ? 'text-[11px] max-w-[54px]' : 'text-xs sm:text-sm max-w-[82px]'} font-bold truncate`}
+              className={`${compactOpponent ? 'text-[11px] max-w-[50px]' : 'text-xs sm:text-sm max-w-[82px]'} font-bold truncate`}
               style={{ color: 'var(--text-primary)' }}
               title={p.name}
             >
@@ -181,7 +185,14 @@ const PlayerSeat = React.memo(function PlayerSeat({ p, idx, pos, isMobilePortrai
             <span className="text-[11px] sm:text-xs font-mono font-semibold truncate" style={{ color: '#5fd08a' }}>
               {formatChips(p.chips)}
             </span>
-            {p.folded ? (
+            {p.disconnected ? (
+              <span
+                className="text-[9px] sm:text-[10px] font-bold px-1 py-px rounded-full whitespace-nowrap shrink-0"
+                style={{ background: 'rgba(234,179,8,0.2)', color: '#fde047', border: '1px solid rgba(234,179,8,0.45)' }}
+              >
+                断线中
+              </span>
+            ) : p.folded ? (
               <span
                 className="text-[9px] sm:text-[10px] font-bold px-1 py-px rounded-full whitespace-nowrap shrink-0"
                 style={{ background: 'rgba(220,70,70,0.18)', color: '#f08080', border: '1px solid rgba(220,70,70,0.4)' }}

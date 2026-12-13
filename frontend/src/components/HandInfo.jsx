@@ -11,9 +11,10 @@ export default function HandInfo({
   knownOpponentHands = null,
   showEquity = true,
   simpleStrength = false,
+  compactInline = false,
 }) {
   const { equity, handName, strengthPercent } = useMemo(() => {
-    if (!holeCards || holeCards.length < 2) {
+    if (!holeCards || holeCards.length < 2 || holeCards.some((c) => c?.hidden || !c?.rank)) {
       return { equity: null, handName: '', strengthPercent: null };
     }
     let equityResult = null;
@@ -41,8 +42,35 @@ export default function HandInfo({
     return '#22c55e';
   };
 
+  if (compactInline) {
+    return (
+      <div
+        data-testid="hand-info-badge"
+        className="absolute -top-6 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap shadow-lg pointer-events-none"
+        style={{
+          backgroundColor: 'var(--handinfo-bg)',
+          border: '1px solid var(--handinfo-border)',
+          color: 'var(--text-primary)',
+        }}
+      >
+        <span style={{ color: 'var(--accent)' }}>{handName ? translateHandName(handName) : '...'}</span>
+        {displayPercent !== null && (
+          <>
+            <span className="opacity-40">·</span>
+            <span
+              className="w-1.5 h-1.5 rounded-full shrink-0"
+              style={{ backgroundColor: getBarColor(displayPercent) }}
+            />
+            <span className="font-mono">{simpleStrength ? '牌力' : '胜率'} {displayPercent}%</span>
+          </>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div
+      data-testid="hand-info-badge"
       className="mt-1.5 text-[10px] sm:text-xs text-white space-y-1"
       style={{
         backgroundColor: 'var(--handinfo-bg)',

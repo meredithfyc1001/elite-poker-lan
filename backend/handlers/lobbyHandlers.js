@@ -1,21 +1,127 @@
+import crypto from 'crypto';
 import { getDealerMessage } from '../game/dealerMessages.js';
 
-export function handleJoin(msg, ws, clients, broadcastLobbyList, broadcastOnlinePlayers, generalChat) {
-  const { name } = msg;
-  if (!name || name.trim() === '') {
+export function handleJoin(
+  msg,
+  ws,
+  clients,
+  broadcastLobbyList,
+  broadcastOnlinePlayers,
+  generalChat,
+  lobbyManager,
+  disconnectedSessions,
+  broadcastGameState,
+  setupLobbyCallbacks,
+  timerUtils
+) {
+  const { name, playerId: requestedPlayerId, reconnectToken: requestedToken } = msg;
+  const trimmedName = typeof name === 'string' ? name.trim() : '';
+  if (!trimmedName) {
     ws.send(JSON.stringify({ type: 'error', message: '请输入有效昵称' }));
     return;
   }
-  if (name.length > 15) {
+  if (trimmedName.length > 15) {
     ws.send(JSON.stringify({ type: 'error', message: '昵称过长（最多 15 个字符）' }));
     return;
   }
-  const playerId = `${Date.now()}-${Math.random()}-${name}`;
-  clients.set(ws, { playerId, name: name.trim(), lobbyId: null, timeoutId: null });
-  ws.send(JSON.stringify({ type: 'joined', playerId }));
+
+  // Attempt seamless seat/chip/card resume if valid playerId + reconnectToken provided
+  if (requestedPlayerId && requestedToken && lobbyManager) {
+    let resumedLobbyId = null;
+    let resumedName = trimmedName;
+
+    // Case 1: pending grace-window session in disconnectedSessions
+    const pending = disconnectedSessions?.get(requestedPlayerId);
+    if (pending && pending.reconnectToken === requestedToken) {
+      if (pending.timerId) clearTimeout(pending.timerId);
+      disconnectedSessions.delete(requestedPlayerId);
+      resumedLobbyId = pending.lobbyId;
+      resumedName = pending.name || trimmedName;
+    } else {
+      // Case 2: fast reload where previous WebSocket hasn't finished TCP close yet
+      for (const [oldWs, oldClient] of clients.entries()) {
+        if (
+          oldWs !== ws &&
+          oldClient.playerId === requestedPlayerId &&
+          oldClient.reconnectToken === requestedToken
+        ) {
+          oldClient.superseded = true;
+          resumedLobbyId = oldClient.lobbyId;
+          resumedName = oldClient.name || trimmedName;
+          timerUtils?.clearTimer(oldWs, clients);
+          clients.remove(oldWs);
+          try {
+            oldWs.close(4000, 'Reconnected from new session');
+          } catch {
+            // ignore
+          }
+          break;
+        }
+      }
+    }
+
+    if (resumedLobbyId) {
+      const lobby = lobbyManager.getLobby(resumedLobbyId);
+      const playerObj = lobby?.game?.players?.find((p) => p.id === requestedPlayerId);
+      if (lobby && playerObj) {
+        playerObj.disconnected = false;
+        clients.set(ws, {
+          playerId: requestedPlayerId,
+          reconnectToken: requestedToken,
+          name: resumedName,
+          lobbyId: resumedLobbyId,
+          timeoutId: null,
+          explicitLogout: false,
+        });
+        const isAdmin = lobbyManager.isAdmin(resumedLobbyId, requestedPlayerId);
+        ws.send(JSON.stringify({
+          type: 'joined',
+          playerId: requestedPlayerId,
+          reconnectToken: requestedToken,
+          resumedLobbyId,
+          isAdmin,
+        }));
+        ws.send(JSON.stringify({
+          type: 'joinedLobby',
+          lobbyId: resumedLobbyId,
+          isAdmin,
+          resumed: true,
+        }));
+        if (setupLobbyCallbacks) setupLobbyCallbacks(resumedLobbyId);
+        if (broadcastGameState) broadcastGameState(resumedLobbyId);
+        if (timerUtils) {
+          timerUtils.ensureTurnTimer(resumedLobbyId, lobbyManager, clients, broadcastGameState);
+        }
+        broadcastLobbyList();
+        broadcastOnlinePlayers();
+        return;
+      }
+    }
+  }
+
+  const playerId = `${Date.now()}-${Math.random()}-${trimmedName}`;
+  const reconnectToken = crypto.randomBytes(16).toString('hex');
+  clients.set(ws, {
+    playerId,
+    reconnectToken,
+    name: trimmedName,
+    lobbyId: null,
+    timeoutId: null,
+    explicitLogout: false,
+  });
+  ws.send(JSON.stringify({ type: 'joined', playerId, reconnectToken }));
   broadcastLobbyList();
   broadcastOnlinePlayers();
   ws.send(JSON.stringify({ type: 'generalChatHistory', messages: generalChat }));
+}
+
+export function handleLogout(ws, clients, disconnectedSessions) {
+  const client = clients.get(ws);
+  if (!client) return;
+  client.explicitLogout = true;
+  const pending = disconnectedSessions?.get(client.playerId);
+  if (pending?.timerId) clearTimeout(pending.timerId);
+  disconnectedSessions?.delete(client.playerId);
 }
 
 export function handleCreateLobby(msg, ws, clients, lobbyManager, broadcastGameState, broadcastSystemMessage, broadcastLobbyList, broadcastOnlinePlayers, setupLobbyCallbacks) {
@@ -66,9 +172,12 @@ export function handleJoinLobby(msg, ws, clients, lobbyManager, broadcastGameSta
   }
 }
 
-export function handleLeaveLobby(ws, clients, lobbyManager, broadcastGameState, broadcastDealerMessage, broadcastLobbyList, broadcastOnlinePlayers) {
+export function handleLeaveLobby(ws, clients, lobbyManager, broadcastGameState, broadcastDealerMessage, broadcastLobbyList, broadcastOnlinePlayers, disconnectedSessions) {
   const client = clients.get(ws);
   if (!client || !client.lobbyId) return;
+  const pending = disconnectedSessions?.get(client.playerId);
+  if (pending?.timerId) clearTimeout(pending.timerId);
+  disconnectedSessions?.delete(client.playerId);
   lobbyManager.leaveLobby(client.lobbyId, client.playerId);
   const dealerMsg = getDealerMessage('playerLeft', { name: client.name });
   broadcastGameState(client.lobbyId, dealerMsg);
@@ -78,9 +187,12 @@ export function handleLeaveLobby(ws, clients, lobbyManager, broadcastGameState, 
   broadcastOnlinePlayers();
 }
 
-export function handleReturnToLobby(ws, clients, lobbyManager, broadcastGameState, broadcastDealerMessage, broadcastLobbyList, broadcastOnlinePlayers, clearAllTimers) {
+export function handleReturnToLobby(ws, clients, lobbyManager, broadcastGameState, broadcastDealerMessage, broadcastLobbyList, broadcastOnlinePlayers, clearAllTimers, disconnectedSessions) {
   const client = clients.get(ws);
   if (!client || !client.lobbyId) return;
+  const pending = disconnectedSessions?.get(client.playerId);
+  if (pending?.timerId) clearTimeout(pending.timerId);
+  disconnectedSessions?.delete(client.playerId);
   clearAllTimers(client.lobbyId, clients);
   lobbyManager.leaveLobby(client.lobbyId, client.playerId);
   const dealerMsg = getDealerMessage('playerLeft', { name: client.name });
@@ -135,4 +247,15 @@ export function handleGetHandHistory(msg, ws, clients, lobbyManager) {
   if (!client || !client.lobbyId) return;
   const history = lobbyManager.getHandHistory(client.lobbyId);
   ws.send(JSON.stringify({ type: 'handHistory', history }));
+}
+
+export function handleRequestState(ws, clients, lobbyManager) {
+  const client = clients.get(ws);
+  if (!client || !client.lobbyId || ws.readyState !== 1) return;
+  const lobby = lobbyManager.getLobby(client.lobbyId);
+  if (!lobby) return;
+  const playerObj = lobby.game.players.find((p) => p.id === client.playerId);
+  const viewerId = playerObj && !playerObj.isSpectator ? client.playerId : null;
+  const state = lobby.game.getState(viewerId);
+  ws.send(JSON.stringify({ type: 'gameState', state }));
 }

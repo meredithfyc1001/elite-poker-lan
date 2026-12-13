@@ -36,8 +36,11 @@ export function useGameStateSync(ws, soundEnabledRef) {
         setGameState(data.state);
         setIsPaused(data.state.paused || false);
 
-        if (data.state.winner && data.state.winner.names !== lastWinnerRef.current) {
-          lastWinnerRef.current = data.state.winner.names;
+        const winnerKey = data.state.winner
+          ? (data.state.winner.timestamp || `${data.state.winner.names}-${data.state.winner.winnings}`)
+          : null;
+        if (data.state.winner && winnerKey !== lastWinnerRef.current) {
+          lastWinnerRef.current = winnerKey;
           const winnerNames = data.state.winner.names.split(', ');
           const winnerPlayers = data.state.players?.filter(p => winnerNames.includes(p.name)) || [];
           if (winnerPlayers.length > 0) {
@@ -60,6 +63,9 @@ export function useGameStateSync(ws, soundEnabledRef) {
     };
 
     ws.addEventListener('message', handleMessage);
+    if (ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify({ type: 'requestState' }));
+    }
     return () => ws.removeEventListener('message', handleMessage);
   }, [ws]);
 

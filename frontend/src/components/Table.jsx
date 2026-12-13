@@ -24,12 +24,12 @@ export default function Table({
         style={{
           ...(isMobilePortrait
             ? {
-                top: '43%',
-                width: '66%',
-                maxWidth: '280px',
-                height: '58%',
-                maxHeight: '420px',
-                padding: '10px',
+                top: '40%',
+                width: '64%',
+                maxWidth: '272px',
+                height: '55%',
+                maxHeight: '400px',
+                padding: '9px',
               }
             : {
                 padding: '16px',
@@ -58,7 +58,7 @@ export default function Table({
             }}
           />
           <SuitSpade
-            size={isMobilePortrait ? 78 : 110}
+            size={isMobilePortrait ? 72 : 110}
             style={{
               position: 'absolute',
               opacity: 0.06,
@@ -69,11 +69,11 @@ export default function Table({
 
           {/* Center pot + community cards */}
           <div
-            className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center gap-1.5 sm:gap-2 z-20 pointer-events-auto"
+            className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center gap-1 sm:gap-2 z-20 pointer-events-auto"
           >
             {isMobilePortrait ? (
               <div
-                className="flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold shadow-lg whitespace-nowrap"
+                className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold shadow-lg whitespace-nowrap"
                 style={{
                   background: 'var(--pot-bg)',
                   border: '1px solid var(--panel-border)',
@@ -96,6 +96,7 @@ export default function Table({
             )}
 
             <div
+              data-testid="community-cards-box"
               className="flex items-center justify-center gap-1 sm:gap-2.5 p-1.5 sm:p-3 rounded-2xl backdrop-blur-sm shadow-xl"
               style={{
                 background: 'var(--pot-bg)',
