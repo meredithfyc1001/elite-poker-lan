@@ -62,11 +62,14 @@ timerUtils.setTurnTimerRefs({ lobbyManager, clientRegistry, broadcastGameState }
 function broadcastGameState(lobbyId, dealerMessage = null) {
   const lobby = lobbyManager.getLobby(lobbyId);
   if (!lobby) return;
-  const state = lobby.game.getState();
-  if (dealerMessage) state.dealerMessage = dealerMessage;
-  const msg = JSON.stringify({ type: 'gameState', state });
   clientRegistry.forEach((ws, client) => {
-    if (client.lobbyId === lobbyId && ws.readyState === 1) ws.send(msg);
+    if (client.lobbyId === lobbyId && ws.readyState === 1) {
+      const playerObj = lobby.game.players.find((p) => p.id === client.playerId);
+      const viewerId = playerObj && !playerObj.isSpectator ? client.playerId : null;
+      const state = lobby.game.getState(viewerId);
+      if (dealerMessage) state.dealerMessage = dealerMessage;
+      ws.send(JSON.stringify({ type: 'gameState', state }));
+    }
   });
 }
 

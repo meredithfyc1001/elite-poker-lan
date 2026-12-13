@@ -138,22 +138,26 @@ const GameOverlays = React.memo(function GameOverlays({
 
       {currentPlayer && currentPlayer.isSpectator && (
         <div
-          className="fixed bottom-3 left-3 right-3 sm:left-auto sm:right-4 sm:bottom-4 z-50 backdrop-blur-md rounded-2xl p-3 sm:p-4 text-center shadow-2xl"
+          data-testid="spectator-dock"
+          className="fixed bottom-2 left-2.5 right-2.5 sm:left-auto sm:right-4 sm:bottom-4 z-50 backdrop-blur-md rounded-2xl px-3.5 py-2.5 sm:p-4 shadow-2xl"
           style={{
             background: 'var(--seat-bg)',
             border: '1px solid var(--panel-border)',
-            paddingBottom: 'max(12px, env(safe-area-inset-bottom))',
+            paddingBottom: 'max(10px, env(safe-area-inset-bottom))',
           }}
         >
           <div className="flex sm:flex-col items-center justify-between sm:justify-center gap-3">
-            <div className="text-left sm:text-center">
-              <div className="font-bold text-xs sm:text-sm" style={{ color: 'var(--accent)' }}>旁观模式</div>
-              <div className="text-[11px] mt-0.5" style={{ color: 'var(--text-muted)' }}>
+            <div className="min-w-0 flex-1 text-left sm:text-center">
+              <div className="font-bold text-xs sm:text-sm whitespace-nowrap" style={{ color: 'var(--accent)' }}>
+                旁观模式
+              </div>
+              <div className="text-[11px] mt-0.5 truncate" style={{ color: 'var(--text-muted)' }}>
                 {gameState?.handInProgress ? '本手结束后即可入座' : '点击立即入座参与牌局'}
               </div>
             </div>
             <button
-              className="action-btn action-btn--call shrink-0"
+              type="button"
+              className="action-btn action-btn--call w-auto px-4 shrink-0 whitespace-nowrap"
               onClick={sitIn}
               disabled={gameState?.handInProgress}
             >

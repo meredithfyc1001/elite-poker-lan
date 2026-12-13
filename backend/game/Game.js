@@ -206,6 +206,7 @@ export class Game {
         names: winner.name,
         winnings: this.pot,
         handName: handName,
+        wonByFold: true,
         players: [{ name: winner.name, cards: winner.holeCards }],
         timestamp: Date.now()
       };
@@ -366,33 +367,74 @@ export class Game {
     }
   }
 
-  getState() {
-    return {
-      players: this.players.map(p => ({
-        id: p.id,
-        name: p.name,
-        chips: p.chips,
-        folded: p.folded,
-        currentBet: p.currentBet,
-        holeCards: p.holeCards,
-        isAllIn: p.isAllIn,
-        score: this.scores[p.id] || 0,
-        ready: p.ready,
-        isSpectator: p.isSpectator,
-        lastAction: p.lastAction,
-        revealed: p.revealed,
-        stats: {
-          ...p.stats,
-          winRate: p.stats.handsPlayed > 0 ? Math.round((p.stats.potsWon / p.stats.handsPlayed) * 100) : 0
+  getState(viewerPlayerId = null) {
+    let sanitizedWinner = null;
+    if (this.winner) {
+      const winnerPlayers = Array.isArray(this.winner.players)
+        ? this.winner.players.map((wp) => {
+            const pObj = this.players.find((pl) => pl.name === wp.name);
+            const canSeeWinnerCards = Boolean(
+              pObj && ((viewerPlayerId !== null && pObj.id === viewerPlayerId) || pObj.revealed === true)
+            );
+            const rawCards = Array.isArray(wp.cards) ? wp.cards : [];
+            return {
+              ...wp,
+              cards: canSeeWinnerCards ? rawCards : rawCards.map(() => ({ hidden: true })),
+            };
+          })
+        : [];
+
+      let winnerHandName = this.winner.handName;
+      if (this.winner.wonByFold) {
+        const soloWinner = this.players.find((pl) => pl.name === this.winner.names);
+        const canSeeSolo = Boolean(
+          soloWinner && ((viewerPlayerId !== null && soloWinner.id === viewerPlayerId) || soloWinner.revealed === true)
+        );
+        if (!canSeeSolo) {
+          winnerHandName = 'Won by Fold';
         }
-      })),
+      }
+
+      sanitizedWinner = {
+        ...this.winner,
+        handName: winnerHandName,
+        players: winnerPlayers,
+      };
+    }
+
+    return {
+      players: this.players.map(p => {
+        const canSeeCards = (viewerPlayerId !== null && p.id === viewerPlayerId) || p.revealed === true;
+        const maskedHoleCards = Array.isArray(p.holeCards) && p.holeCards.length > 0
+          ? (canSeeCards ? p.holeCards : p.holeCards.map(() => ({ hidden: true })))
+          : [];
+        return {
+          id: p.id,
+          name: p.name,
+          chips: p.chips,
+          folded: p.folded,
+          currentBet: p.currentBet,
+          holeCards: maskedHoleCards,
+          isAllIn: p.isAllIn,
+          score: this.scores[p.id] || 0,
+          ready: p.ready,
+          isSpectator: p.isSpectator,
+          disconnected: Boolean(p.disconnected),
+          lastAction: p.lastAction,
+          revealed: p.revealed,
+          stats: {
+            ...p.stats,
+            winRate: p.stats.handsPlayed > 0 ? Math.round((p.stats.potsWon / p.stats.handsPlayed) * 100) : 0
+          }
+        };
+      }),
       communityCards: this.communityCards,
       totalPot: this.pot,
       currentRound: this.currentRound,
       currentPlayerId: this.currentPlayerIndex,
       waitingForAction: this.waitingForAction,
       dealerIndex: this.dealerIndex,
-      winner: this.winner,
+      winner: sanitizedWinner,
       currentBet: this.currentBet,
       sideBetResults: this.sideBetResults,
       handInProgress: this.handInProgress,

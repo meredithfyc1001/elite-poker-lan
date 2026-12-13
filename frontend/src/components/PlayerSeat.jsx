@@ -211,18 +211,21 @@ const PlayerSeat = React.memo(function PlayerSeat({ p, idx, pos, isMobilePortrai
 
           {/* Hole Cards */}
           <div className={`flex justify-center ${compactOpponent ? 'gap-1 mt-1' : 'gap-1.5 mt-1'}`}>
-            {p.holeCards?.map((card, ci) => (
-              <Card
-                key={ci}
-                rank={isSelf || p.revealed ? card.rank : '?'}
-                suit={isSelf || p.revealed ? card.suit : '?'}
-                hidden={!(isSelf || p.revealed)}
-                cardBack={cardBack}
-                isSelf={isSelf}
-                compact={compactOpponent}
-                revealAnim={p.revealed && !isSelf}
-              />
-            ))}
+            {p.holeCards?.map((card, ci) => {
+              const isHiddenCard = Boolean(card?.hidden || !card?.rank || !(isSelf || p.revealed));
+              return (
+                <Card
+                  key={ci}
+                  rank={isHiddenCard ? '?' : card.rank}
+                  suit={isHiddenCard ? '?' : card.suit}
+                  hidden={isHiddenCard}
+                  cardBack={cardBack}
+                  isSelf={isSelf}
+                  compact={compactOpponent}
+                  revealAnim={p.revealed && !isSelf && !isHiddenCard}
+                />
+              );
+            })}
           </div>
 
           {/* Dealer button */}
@@ -235,7 +238,7 @@ const PlayerSeat = React.memo(function PlayerSeat({ p, idx, pos, isMobilePortrai
             </div>
           )}
 
-          {showdownActive && !p.isSpectator && !compactOpponent && (
+          {showdownActive && !p.isSpectator && !compactOpponent && !p.holeCards?.some((c) => c?.hidden) && (
             <HandInfo
               holeCards={p.holeCards}
               communityCards={gameState?.communityCards}
@@ -245,9 +248,10 @@ const PlayerSeat = React.memo(function PlayerSeat({ p, idx, pos, isMobilePortrai
               knownOpponentHands={knownOpponentHands}
               showEquity={true}
               simpleStrength={false}
+              compactInline={isMobilePortrait}
             />
           )}
-          {isSelf && showHandInfo && !p.folded && !p.isSpectator && !showdownActive && (
+          {isSelf && showHandInfo && !p.folded && !p.isSpectator && !showdownActive && !p.holeCards?.some((c) => c?.hidden) && (
             <HandInfo
               holeCards={p.holeCards}
               communityCards={gameState?.communityCards}
@@ -257,6 +261,7 @@ const PlayerSeat = React.memo(function PlayerSeat({ p, idx, pos, isMobilePortrai
               knownOpponentHands={null}
               showEquity={true}
               simpleStrength={false}
+              compactInline={isMobilePortrait}
             />
           )}
         </div>
@@ -273,9 +278,13 @@ const PlayerSeat = React.memo(function PlayerSeat({ p, idx, pos, isMobilePortrai
     prevP.ready === nextP.ready &&
     prevP.revealed === nextP.revealed &&
     prevP.isSpectator === nextP.isSpectator &&
+    prevP.disconnected === nextP.disconnected &&
     prevP.currentBet === nextP.currentBet &&
+    prevP.holeCards?.length === nextP.holeCards?.length &&
+    prevP.holeCards?.[0]?.hidden === nextP.holeCards?.[0]?.hidden &&
     prevP.holeCards?.[0]?.rank === nextP.holeCards?.[0]?.rank &&
     prevP.holeCards?.[0]?.suit === nextP.holeCards?.[0]?.suit &&
+    prevP.holeCards?.[1]?.hidden === nextP.holeCards?.[1]?.hidden &&
     prevP.holeCards?.[1]?.rank === nextP.holeCards?.[1]?.rank &&
     prevP.holeCards?.[1]?.suit === nextP.holeCards?.[1]?.suit &&
     prevP.lastAction?.type === nextP.lastAction?.type &&

@@ -11,6 +11,7 @@ export const HAND_NAME_ZH = {
   Pair: '一对',
   'Ace High': '高牌',
   'High Card': '高牌',
+  'Won by Fold': '对手全弃获胜',
 };
 
 export const ROUND_NAME_ZH = {

@@ -73,6 +73,7 @@ export default function QrInviteModal({ isOpen, onClose, lobbyId = null, lobbyNa
 
   useEffect(() => {
     if (!isOpen || !canvasRef.current || !inviteUrl) return;
+    let cancelled = false;
     setQrError('');
     QRCode.toCanvas(
       canvasRef.current,
@@ -87,12 +88,15 @@ export default function QrInviteModal({ isOpen, onClose, lobbyId = null, lobbyNa
         },
       },
       (err) => {
-        if (err) {
+        if (!cancelled && err) {
           setQrError('二维码生成失败，请直接复制下方链接');
         }
       }
     );
-  }, [isOpen, inviteUrl]);
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, inviteUrl, loading]);
 
   if (!isOpen) return null;
 
@@ -176,21 +180,20 @@ export default function QrInviteModal({ isOpen, onClose, lobbyId = null, lobbyNa
           </select>
         </div>
 
-        {/* Offline QR canvas */}
+        {/* Offline QR canvas (permanently mounted while modal is open so canvasRef is never lost across loading toggles) */}
         <div className="flex flex-col items-center justify-center my-3">
-          <div className="bg-white p-3 rounded-2xl shadow-lg inline-flex items-center justify-center">
-            {loading ? (
-              <div className="w-[220px] h-[220px] flex items-center justify-center text-xs text-slate-500">
+          <div className="relative bg-white p-3 rounded-2xl shadow-lg inline-flex items-center justify-center">
+            <canvas
+              ref={canvasRef}
+              width={220}
+              height={220}
+              data-testid="qr-canvas"
+              className="block rounded-lg"
+            />
+            {loading && (
+              <div className="absolute inset-0 bg-white/90 rounded-2xl flex items-center justify-center text-xs text-slate-600 font-medium">
                 正在探测局域网地址...
               </div>
-            ) : (
-              <canvas
-                ref={canvasRef}
-                width={220}
-                height={220}
-                data-testid="qr-canvas"
-                className="block rounded-lg"
-              />
             )}
           </div>
           {qrError && <p className="text-xs text-red-400 mt-2">{qrError}</p>}

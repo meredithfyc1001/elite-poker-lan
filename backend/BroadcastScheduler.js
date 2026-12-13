@@ -40,10 +40,13 @@ export class BroadcastScheduler {
   _checkWinners() {
     for (const [lobbyId, lobby] of this.lobbyManager.lobbies.entries()) {
       const state = lobby.game.getState();
-      const lastWinner = this.lastWinnerMessageMap.get(lobbyId);
-      if (state.winner && state.winner !== lastWinner) {
+      const lastWinnerKey = this.lastWinnerMessageMap.get(lobbyId);
+      const currentWinnerKey = state.winner
+        ? (state.winner.timestamp || `${state.winner.names}-${state.winner.winnings}`)
+        : null;
+      if (state.winner && currentWinnerKey !== lastWinnerKey) {
         this.timerUtils.stopTurnTimerBroadcast(lobbyId);
-        this.lastWinnerMessageMap.set(lobbyId, state.winner);
+        this.lastWinnerMessageMap.set(lobbyId, currentWinnerKey);
         const handZh = translateHandName(state.winner.handName);
         const msg = getDealerMessage('handComplete', {
           names: state.winner.names,
