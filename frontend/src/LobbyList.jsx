@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import CreateLobbyModal from './CreateLobbyModal.jsx';
 import QrInviteModal from './components/QrInviteModal.jsx';
+import DialogModal from './components/DialogModal.jsx';
 import {
   IconUsers,
   IconCards,
@@ -19,6 +20,8 @@ export default function LobbyList({ ws, playerName, onCreateLobby, onJoinLobby, 
   const [onlinePlayers, setOnlinePlayers] = useState([]);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showQrModal, setShowQrModal] = useState(false);
+  const [passwordTarget, setPasswordTarget] = useState(null);
+  const [roomCodeInput, setRoomCodeInput] = useState('');
   const [chatMessages, setChatMessages] = useState([]);
   const [chatInput, setChatInput] = useState('');
   const chatContainerRef = useRef(null);
@@ -74,12 +77,23 @@ export default function LobbyList({ ws, playerName, onCreateLobby, onJoinLobby, 
 
   const handleJoin = (lobby) => {
     if (lobby.hasPassword) {
-      const password = window.prompt('该房间已加密，请输入房间密码：');
-      if (password === null) return;
-      onJoinLobby(lobby.id, password);
+      setPasswordTarget(lobby);
     } else {
       onJoinLobby(lobby.id);
     }
+  };
+
+  const handleQuickJoinByCode = (e) => {
+    e?.preventDefault();
+    const code = roomCodeInput.trim().toUpperCase();
+    if (!code) return;
+    const existing = lobbies.find((l) => l.id.toUpperCase() === code);
+    if (existing?.hasPassword) {
+      setPasswordTarget(existing);
+    } else {
+      onJoinLobby(code);
+    }
+    setRoomCodeInput('');
   };
 
   const handleSendChat = () => {
@@ -93,7 +107,7 @@ export default function LobbyList({ ws, playerName, onCreateLobby, onJoinLobby, 
     <div className="min-h-[100dvh] p-3 sm:p-6 overflow-x-hidden" style={{ background: 'var(--bg-gradient)' }}>
       <div className="max-w-6xl mx-auto">
         {/* Header */}
-        <div className="flex flex-wrap justify-between items-center gap-3 mb-6 sm:mb-8">
+        <div className="flex flex-wrap justify-between items-center gap-3 mb-5 sm:mb-6">
           <div className="flex items-center gap-3">
             <div
               className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center shadow-lg shrink-0"
@@ -159,6 +173,47 @@ export default function LobbyList({ ws, playerName, onCreateLobby, onJoinLobby, 
             </button>
           </div>
         </div>
+
+        {/* Quick join by 6-char room code */}
+        <form
+          onSubmit={handleQuickJoinByCode}
+          data-testid="room-code-join-form"
+          className="mb-5 sm:mb-6 rounded-xl px-3.5 py-2.5 flex flex-wrap sm:flex-nowrap items-center gap-2.5 shadow-lg"
+          style={{
+            background: 'var(--panel-bg)',
+            border: '1px solid var(--panel-border)',
+          }}
+        >
+          <span className="text-xs sm:text-sm font-semibold whitespace-nowrap" style={{ color: 'var(--accent)' }}>
+            房号直达
+          </span>
+          <input
+            type="text"
+            data-testid="room-code-input"
+            value={roomCodeInput}
+            onChange={(e) => setRoomCodeInput(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6))}
+            placeholder="输入 6 位房号（例如 AB12CD）"
+            maxLength={6}
+            className="flex-1 min-w-[150px] rounded-lg px-3 py-1.5 text-xs sm:text-sm font-mono tracking-widest uppercase outline-none transition-colors focus:border-[var(--accent)]"
+            style={{
+              background: 'rgba(255,255,255,0.05)',
+              border: '1px solid var(--panel-border)',
+              color: 'var(--text-primary)',
+            }}
+          />
+          <button
+            type="submit"
+            data-testid="room-code-join-btn"
+            disabled={roomCodeInput.trim().length < 4}
+            className="px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all hover:brightness-110 active:scale-[0.98] whitespace-nowrap disabled:opacity-45 disabled:cursor-not-allowed"
+            style={{
+              background: 'var(--button-primary)',
+              color: '#10131c',
+            }}
+          >
+            加入房间
+          </button>
+        </form>
 
         {/* Table cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-6 sm:mb-8">
@@ -325,6 +380,23 @@ export default function LobbyList({ ws, playerName, onCreateLobby, onJoinLobby, 
       <QrInviteModal
         isOpen={showQrModal}
         onClose={() => setShowQrModal(false)}
+      />
+
+      <DialogModal
+        isOpen={Boolean(passwordTarget)}
+        mode="prompt"
+        inputType="password"
+        title="输入房间密码"
+        message={passwordTarget ? `房间「${passwordTarget.name}」（${passwordTarget.id}）已加密，请输入密码进入：` : ''}
+        placeholder="请输入房间密码"
+        confirmText="进入牌桌"
+        onConfirm={(pw) => {
+          if (passwordTarget) {
+            onJoinLobby(passwordTarget.id, pw);
+          }
+          setPasswordTarget(null);
+        }}
+        onCancel={() => setPasswordTarget(null)}
       />
     </div>
   );

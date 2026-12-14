@@ -14,3 +14,4 @@ export const REVEAL_STEP_DELAY_MS = 2000;
 export const AUTO_HAND_START_DELAY_MS = 7000;
 export const RESUME_HAND_START_DELAY_MS = 4000;
 export const RECONNECT_GRACE_MS = 60000;
+export const WS_HEARTBEAT_INTERVAL_MS = Number(process.env.WS_HEARTBEAT_INTERVAL_MS) || 15000;

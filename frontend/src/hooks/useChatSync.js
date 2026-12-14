@@ -2,9 +2,10 @@
 import { useState, useEffect, useRef } from 'react';
 import { TOAST_DURATION, SIDE_BET_WIN_DURATION, CHAT_AUTO_CLOSE_DELAY, SPEECH_BUBBLE_DURATION } from '../constants.js';
 
-export function useChatSync(ws, gameState) {
+export function useChatSync(ws, gameState, playerName = '') {
   const [chatMessages, setChatMessages] = useState([]);
   const [showChat, setShowChat] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
   const [speechBubbles, setSpeechBubbles] = useState([]);
   const [systemMessage, setSystemMessage] = useState(null);
   const [achievementToast, setAchievementToast] = useState(null);
@@ -16,10 +17,23 @@ export function useChatSync(ws, gameState) {
   const achievementTimerRef = useRef(null);
   const sideBetTimerRef = useRef(null);
   const gameStateRef = useRef(gameState);
+  const showChatRef = useRef(showChat);
+  const playerNameRef = useRef(playerName);
 
   useEffect(() => {
     gameStateRef.current = gameState;
   }, [gameState]);
+
+  useEffect(() => {
+    showChatRef.current = showChat;
+    if (showChat) {
+      setUnreadCount(0);
+    }
+  }, [showChat]);
+
+  useEffect(() => {
+    playerNameRef.current = playerName;
+  }, [playerName]);
 
   useEffect(() => {
     return () => {
@@ -53,12 +67,17 @@ export function useChatSync(ws, gameState) {
       }
 
       if (data.type === 'chat') {
+        let isDuplicate = false;
         setChatMessages((prev) => {
           if (prev.length > 0 && prev[prev.length - 1].text === data.message && prev[prev.length - 1].sender === data.sender) {
+            isDuplicate = true;
             return prev;
           }
           return [...prev, { sender: data.sender, text: data.message, isSystem: false }];
         });
+        if (!isDuplicate && !showChatRef.current && data.sender !== 'Dealer' && data.sender !== playerNameRef.current) {
+          setUnreadCount((c) => Math.min(99, c + 1));
+        }
         const currentGameState = gameStateRef.current;
         const senderPlayer = currentGameState?.players?.find((p) => p.name === data.sender);
         if (senderPlayer) {
@@ -72,6 +91,8 @@ export function useChatSync(ws, gameState) {
         }
       } else if (data.type === 'system') {
         scheduleSystemMessage(data.text, TOAST_DURATION);
+      } else if (data.type === 'passwordSet') {
+        scheduleSystemMessage(data.message || '房间密码已更新', 2500);
       } else if (data.type === 'achievement') {
         setAchievementToast({ player: data.playerName, name: data.name, desc: data.desc });
         if (achievementTimerRef.current) clearTimeout(achievementTimerRef.current);
@@ -104,6 +125,9 @@ export function useChatSync(ws, gameState) {
           target: data.target,
         };
         setChatMessages((prev) => [...prev, msg]);
+        if (!showChatRef.current && !data.sent) {
+          setUnreadCount((c) => Math.min(99, c + 1));
+        }
       }
     };
 
@@ -120,5 +144,5 @@ export function useChatSync(ws, gameState) {
     }, CHAT_AUTO_CLOSE_DELAY);
   };
 
-  return { chatMessages, showChat, setShowChat, openChatTemporarily, speechBubbles, systemMessage, achievementToast, sideBetWin };
+  return { chatMessages, showChat, setShowChat, unreadCount, openChatTemporarily, speechBubbles, systemMessage, achievementToast, sideBetWin };
 }

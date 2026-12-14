@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
-import { IconDices } from './icons.jsx';
+import { IconDices, IconX } from './icons.jsx';
 
 export default function BettingPanel({ ws, playerId, players, currentRound, chipAmount }) {
   const [selectedTarget, setSelectedTarget] = useState('');
   const [betAmount, setBetAmount] = useState('');
   const [message, setMessage] = useState('');
   const [hasBet, setHasBet] = useState(false);
+  const [isOpen, setIsOpen] = useState(() => (typeof window !== 'undefined' ? window.innerWidth >= 640 : true));
 
   const isEligible = (currentRound !== 'river' && currentRound !== 'showdown');
 
@@ -41,7 +42,8 @@ export default function BettingPanel({ ws, playerId, players, currentRound, chip
   if (!isEligible) return null;
   if (hasBet) return (
     <div
-      className="fixed bottom-24 right-3 sm:right-4 z-20 px-3 py-2 rounded-lg text-xs backdrop-blur-md"
+      data-testid="sidebet-placed-pill"
+      className="fixed bottom-3 right-3 sm:bottom-24 sm:right-4 z-40 px-3 py-1.5 rounded-full text-xs font-semibold backdrop-blur-md shadow-lg"
       style={{ background: 'var(--seat-bg)', border: '1px solid var(--panel-border)', color: '#5fd08a' }}
     >
       外围竞猜已下注
@@ -49,18 +51,52 @@ export default function BettingPanel({ ws, playerId, players, currentRound, chip
   );
 
   const activePlayers = players.filter(p => !p.folded && !p.isAllIn && p.id !== playerId);
+  if (activePlayers.length === 0) return null;
+
+  if (!isOpen) {
+    return (
+      <button
+        type="button"
+        data-testid="sidebet-toggle-pill"
+        onClick={() => setIsOpen(true)}
+        className="fixed bottom-3 right-3 sm:bottom-24 sm:right-4 z-40 flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold backdrop-blur-md shadow-xl transition-all hover:brightness-115 active:scale-95"
+        style={{
+          backgroundColor: 'var(--sidebet-bg)',
+          border: '1px solid var(--sidebet-border)',
+          color: 'var(--sidebet-text)',
+          marginBottom: 'env(safe-area-inset-bottom)',
+        }}
+      >
+        <IconDices size={14} />
+        <span>外围竞猜 1.5x</span>
+      </button>
+    );
+  }
 
   return (
     <div
-      className="fixed bottom-20 sm:bottom-24 right-3 sm:right-4 z-20 backdrop-blur-md rounded-xl p-3 w-[min(17.5rem,calc(100vw-24px))] text-sm shadow-xl"
+      data-testid="sidebet-panel"
+      className="fixed bottom-3 sm:bottom-24 right-3 sm:right-4 z-40 backdrop-blur-md rounded-xl p-3 w-[min(17.5rem,calc(100vw-24px))] text-sm shadow-2xl animate-fadeIn"
       style={{
         backgroundColor: 'var(--sidebet-bg)',
         border: '1px solid var(--sidebet-border)',
         color: 'var(--sidebet-text)',
+        marginBottom: 'env(safe-area-inset-bottom)',
       }}
     >
-      <div className="font-bold text-center mb-2 flex items-center justify-center gap-1.5 text-xs sm:text-sm" style={{ color: 'var(--sidebet-text)' }}>
-        <IconDices size={15} /> 外围竞猜（赔率 1.5x）
+      <div className="font-bold mb-2 flex items-center justify-between gap-1.5 text-xs sm:text-sm" style={{ color: 'var(--sidebet-text)' }}>
+        <span className="flex items-center gap-1.5">
+          <IconDices size={15} /> 外围竞猜（赔率 1.5x）
+        </span>
+        <button
+          type="button"
+          onClick={() => setIsOpen(false)}
+          className="p-1 rounded-lg hover:bg-white/10 transition-opacity"
+          style={{ color: 'var(--text-muted)' }}
+          aria-label="收起外围竞猜"
+        >
+          <IconX size={13} />
+        </button>
       </div>
       <select
         className="w-full rounded-lg p-1.5 mb-2 text-xs outline-none"

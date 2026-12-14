@@ -103,3 +103,8 @@ export function chipLandSound() {
   tone({ type: 'sine', freq: 1300, endFreq: 700, duration: 0.055, volume: 0.12 });
   tone({ type: 'triangle', freq: 2400, endFreq: 1600, duration: 0.03, volume: 0.06 });
 }
+
+export function turnNotifySound() {
+  tone({ type: 'sine', freq: 587.33, duration: 0.11, volume: 0.11 });
+  tone({ type: 'sine', freq: 880, duration: 0.14, volume: 0.12, start: 0.09 });
+}

@@ -21,6 +21,7 @@ const PlayerSeat = React.memo(function PlayerSeat({ p, idx, pos, isMobilePortrai
     speechBubbles,
     sbId,
     bbId,
+    onRequestKick,
   } = useContext(GameContext);
 
   const cardRef = useRef(null);
@@ -170,9 +171,13 @@ const PlayerSeat = React.memo(function PlayerSeat({ p, idx, pos, isMobilePortrai
             )}
             {isAdmin && !isSelf && (
               <button
+                type="button"
+                data-testid="kick-player-btn"
                 onClick={(e) => {
                   e.stopPropagation();
-                  if (window.confirm(`确定将 ${p.name} 移出牌桌吗？`)) {
+                  if (onRequestKick) {
+                    onRequestKick(p);
+                  } else {
                     sendWs({ type: 'kickPlayer', targetId: p.id });
                   }
                 }}

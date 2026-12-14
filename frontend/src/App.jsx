@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, useNavigate, useParams, useLocation, Navi
 import GameTable from './GameTable.jsx';
 import LobbyList from './LobbyList.jsx';
 import { SuitSpade } from './components/icons.jsx';
+import DialogModal from './components/DialogModal.jsx';
 import { getWebSocketUrl } from './utils/network.js';
 
 const PENDING_LOBBY_KEY = 'pokerPendingLobbyId';
@@ -297,6 +298,7 @@ function AppRoutes({ ws, playerId, playerName, setPlayerId, setPlayerName, setWs
   const [disconnectNotice, setDisconnectNotice] = useState('');
   const [toastMsg, setToastMsg] = useState(null);
   const [toastTone, setToastTone] = useState('error');
+  const [passwordPrompt, setPasswordPrompt] = useState(null);
   const toastTimerRef = useRef(null);
 
   const showToast = useCallback((msg, tone = 'error') => {
@@ -606,13 +608,10 @@ function AppRoutes({ ws, playerId, playerName, setPlayerId, setPlayerName, setWs
     } else if (data.type === 'error') {
       if (connectionStatus === 'connecting') setConnectionStatus('idle');
       if (data.code === 'INVALID_PASSWORD' && data.lobbyId && ws && ws.readyState === WebSocket.OPEN) {
-        const pw = window.prompt('该房间设有密码，请输入房间密码：');
-        if (pw !== null) {
-          ws.send(JSON.stringify({ type: 'joinLobby', lobbyId: data.lobbyId, password: pw }));
-        } else {
-          sessionStorage.removeItem(PENDING_LOBBY_KEY);
-          navigate('/lobby');
-        }
+        setPasswordPrompt({
+          lobbyId: data.lobbyId,
+          message: data.message || '该房间设有密码，请输入房间密码：',
+        });
         return;
       }
       if (data.code === 'LOBBY_NOT_FOUND') {
@@ -652,6 +651,26 @@ function AppRoutes({ ws, playerId, playerName, setPlayerId, setPlayerName, setWs
           {toastMsg}
         </div>
       )}
+      <DialogModal
+        isOpen={Boolean(passwordPrompt)}
+        mode="prompt"
+        inputType="password"
+        title="请输入房间密码"
+        message={passwordPrompt ? `${passwordPrompt.message}（房号：${passwordPrompt.lobbyId}）` : ''}
+        placeholder="请输入房间密码"
+        confirmText="确认加入"
+        onConfirm={(pw) => {
+          if (passwordPrompt?.lobbyId && ws && ws.readyState === WebSocket.OPEN) {
+            ws.send(JSON.stringify({ type: 'joinLobby', lobbyId: passwordPrompt.lobbyId, password: pw }));
+          }
+          setPasswordPrompt(null);
+        }}
+        onCancel={() => {
+          setPasswordPrompt(null);
+          sessionStorage.removeItem(PENDING_LOBBY_KEY);
+          if (playerId) navigate('/lobby', { replace: true });
+        }}
+      />
       <Routes>
         <Route
           path="/"

@@ -8,6 +8,7 @@ import Table from './components/Table.jsx';
 import GameOverlays from './components/GameOverlays.jsx';
 import ChipStack from './components/ChipStack.jsx';
 import QrInviteModal from './components/QrInviteModal.jsx';
+import DialogModal from './components/DialogModal.jsx';
 import GameContext from './context/GameContext';
 import {
   IconChat,
@@ -24,7 +25,7 @@ import { useGameStateSync } from './hooks/useGameStateSync';
 import { useTimerSync } from './hooks/useTimerSync';
 import { useChatSync } from './hooks/useChatSync';
 import { useHandHistorySync } from './hooks/useHandHistorySync';
-import { chipLandSound } from './hooks/useSound';
+import { chipLandSound, turnNotifySound } from './hooks/useSound';
 import { translateRoundName } from './utils/i18n.js';
 import {
   MIN_RAISE,
@@ -63,6 +64,8 @@ export default function GameTable({
   const [showQrModal, setShowQrModal] = useState(false);
   const [showMobileLeaderboard, setShowMobileLeaderboard] = useState(false);
   const [resetConfirm, setResetConfirm] = useState(false);
+  const [kickTarget, setKickTarget] = useState(null);
+  const [showPasswordModal, setShowPasswordModal] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [cardBack, setCardBack] = useState(
     () => localStorage.getItem('pokerCardBack') || 'classic'
@@ -81,6 +84,7 @@ export default function GameTable({
   const tableContainerRef = useRef(null);
   const playerRefs = useRef({});
   const soundEnabledRef = useRef(true);
+  const prevMyTurnRef = useRef(false);
   const prevActionsRef = useRef({});
   const runningCountRef = useRef(0);
   const queueRef = useRef([]);
@@ -112,15 +116,17 @@ export default function GameTable({
 
   const { turnRemainingSec, turnCurrentPlayerId } = useTimerSync(ws, soundEnabledRef, gameState);
 
+  const myPlayerName = gameState?.players?.find((p) => p.id === playerId)?.name || '';
   const {
     chatMessages,
     showChat,
     setShowChat,
+    unreadCount,
     speechBubbles,
     systemMessage,
     achievementToast,
     sideBetWin,
-  } = useChatSync(ws, gameState);
+  } = useChatSync(ws, gameState, myPlayerName);
 
   const { handHistory } = useHandHistorySync(ws);
 
@@ -478,6 +484,7 @@ export default function GameTable({
     getPotScreenPos,
     sbId: blindIds.sbId,
     bbId: blindIds.bbId,
+    onRequestKick: setKickTarget,
   }), [
     gameState,
     playerId,
@@ -498,6 +505,46 @@ export default function GameTable({
     blindIds,
   ]);
 
+  const myTurn = Boolean(
+    gameState &&
+    gameState.currentPlayerId === playerId &&
+    gameState.waitingForAction &&
+    !gameState.winner &&
+    currentPlayer &&
+    !currentPlayer.isAllIn &&
+    !currentPlayer.isSpectator
+  );
+  const activeMyTurn = myTurn && !isPaused;
+
+  // Notify player with gentle chime, subtle mobile haptic pulse, and tab title when turn arrives
+  useEffect(() => {
+    if (activeMyTurn && !prevMyTurnRef.current) {
+      if (soundEnabledRef.current) {
+        turnNotifySound();
+      }
+      try {
+        if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+          navigator.vibrate(50);
+        }
+      } catch {
+        // ignore unsupported browsers
+      }
+    }
+    prevMyTurnRef.current = activeMyTurn;
+
+    if (typeof document !== 'undefined') {
+      document.title = activeMyTurn ? '【轮到你行动】精英德州扑克' : '精英德州扑克 · 局域网 6 人桌';
+    }
+  }, [activeMyTurn]);
+
+  useEffect(() => {
+    return () => {
+      if (typeof document !== 'undefined') {
+        document.title = '精英德州扑克 · 局域网 6 人桌';
+      }
+    };
+  }, []);
+
   if (!gameState)
     return (
       <GameContext.Provider value={contextValue}>
@@ -510,13 +557,6 @@ export default function GameTable({
       </GameContext.Provider>
     );
 
-  const myTurn =
-    gameState.currentPlayerId === playerId &&
-    gameState.waitingForAction &&
-    !gameState.winner &&
-    currentPlayer &&
-    !currentPlayer.isAllIn &&
-    !currentPlayer.isSpectator;
   const toCall =
     myTurn && currentPlayer
       ? gameState.currentBet - (currentPlayer.currentBet || 0)
@@ -643,7 +683,8 @@ export default function GameTable({
             <button
               type="button"
               onClick={handleChatToggle}
-              className="sm:hidden h-8 w-8 rounded-lg flex items-center justify-center transition-all hover:brightness-125"
+              data-testid="mobile-chat-btn"
+              className="relative sm:hidden h-8 w-8 rounded-lg flex items-center justify-center transition-all hover:brightness-125"
               title={showChat ? '关闭聊天' : '牌桌聊天'}
               style={{
                 background: showChat ? 'var(--accent-soft)' : 'rgba(255,255,255,0.05)',
@@ -652,6 +693,14 @@ export default function GameTable({
               }}
             >
               <IconChat size={14} />
+              {unreadCount > 0 && !showChat && (
+                <span
+                  data-testid="chat-unread-badge"
+                  className="absolute -top-1 -right-1 min-w-[15px] h-[15px] px-1 rounded-full bg-red-500 text-white text-[9px] font-extrabold leading-[15px] text-center shadow"
+                >
+                  {unreadCount > 9 ? '9+' : unreadCount}
+                </span>
+              )}
             </button>
 
             <div className="relative">
@@ -691,6 +740,7 @@ export default function GameTable({
                 togglePause={togglePause}
                 isAdmin={isAdmin}
                 setResetConfirm={setResetConfirm}
+                onOpenPasswordModal={() => setShowPasswordModal(true)}
                 requestHandHistory={requestHandHistory}
                 onReturnToLobby={onReturnToLobby}
                 performanceMode={performanceMode}
@@ -712,6 +762,7 @@ export default function GameTable({
           <button
             type="button"
             onClick={handleChatToggle}
+            data-testid="desktop-chat-btn"
             className="hidden sm:flex fixed bottom-4 left-4 rounded-full shadow-lg items-center justify-center transition-all hover:brightness-110"
             title={showChat ? '关闭聊天' : '打开聊天'}
             style={{
@@ -724,6 +775,14 @@ export default function GameTable({
             }}
           >
             <IconChat />
+            {unreadCount > 0 && !showChat && (
+              <span
+                data-testid="chat-unread-badge-desktop"
+                className="absolute -top-1 -right-1 min-w-[17px] h-[17px] px-1 rounded-full bg-red-500 text-white text-[10px] font-extrabold leading-[17px] text-center shadow"
+              >
+                {unreadCount > 9 ? '9+' : unreadCount}
+              </span>
+            )}
           </button>
 
           {/* Ready / Cancel Ready button before first hand */}
@@ -857,6 +916,38 @@ export default function GameTable({
             onClose={() => setShowQrModal(false)}
             lobbyId={lobbyId}
             lobbyName={gameState?.lobbyName || ''}
+          />
+
+          <DialogModal
+            isOpen={Boolean(kickTarget)}
+            mode="confirm"
+            danger={true}
+            title="移出玩家"
+            message={kickTarget ? `确定将「${kickTarget.name}」移出当前牌桌吗？` : ''}
+            confirmText="确认移出"
+            onConfirm={() => {
+              if (kickTarget) {
+                sendWs({ type: 'kickPlayer', targetId: kickTarget.id });
+              }
+              setKickTarget(null);
+            }}
+            onCancel={() => setKickTarget(null)}
+          />
+
+          <DialogModal
+            isOpen={showPasswordModal}
+            mode="prompt"
+            inputType="text"
+            allowEmpty={true}
+            title="修改房间密码"
+            message="输入新密码可加密本房间；留空并确认即可取消密码（恢复公开房间）。"
+            placeholder="留空则取消房间密码"
+            confirmText="保存密码"
+            onConfirm={(pw) => {
+              sendWs({ type: 'setPassword', password: pw.trim() || null });
+              setShowPasswordModal(false);
+            }}
+            onCancel={() => setShowPasswordModal(false)}
           />
         </main>
       </div>

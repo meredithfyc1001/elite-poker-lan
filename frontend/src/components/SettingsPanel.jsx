@@ -12,6 +12,7 @@ import {
   IconPlay,
   IconPause,
   IconReset,
+  IconLock,
   IconHistory,
   IconLogout,
 } from './icons.jsx';
@@ -104,6 +105,7 @@ export default function SettingsPanel({
   togglePause,
   isAdmin,
   setResetConfirm,
+  onOpenPasswordModal,
   requestHandHistory,
   onReturnToLobby,
   performanceMode,
@@ -271,7 +273,22 @@ export default function SettingsPanel({
         )}
 
         {isAdmin && (
-          <div className="px-4 py-3" style={sectionBorder}>
+          <div className="px-4 py-3 space-y-2" style={sectionBorder}>
+            {onOpenPasswordModal && (
+              <button
+                type="button"
+                data-testid="settings-password-btn"
+                onClick={() => { onOpenPasswordModal(); setShowSettings(false); }}
+                className="w-full flex items-center justify-center gap-2 px-4 py-2 rounded-lg transition-all hover:brightness-125 text-sm font-medium"
+                style={{
+                  background: 'rgba(255,255,255,0.06)',
+                  color: 'var(--text-primary)',
+                  border: '1px solid var(--panel-border)',
+                }}
+              >
+                <IconLock size={14} /> 修改房间密码
+              </button>
+            )}
             <button
               onClick={() => { setResetConfirm(true); setShowSettings(false); }}
               className="w-full flex items-center justify-center gap-2 px-4 py-2 rounded-lg transition-all hover:brightness-125 text-sm font-medium"

@@ -13,7 +13,7 @@ import { createMessageRouter } from './MessageRouter.js';
 import { BroadcastScheduler } from './BroadcastScheduler.js';
 import * as timerUtils from './utils/timerUtils.js';
 import { getDealerMessage } from './game/dealerMessages.js';
-import { MAX_NAME_LENGTH, CHAT_HISTORY_SIZE, RECONNECT_GRACE_MS } from './constants.js';
+import { MAX_NAME_LENGTH, CHAT_HISTORY_SIZE, RECONNECT_GRACE_MS, WS_HEARTBEAT_INTERVAL_MS } from './constants.js';
 import { logger } from './utils/logger.js';
 import { detectLanInfo } from './lanDetector.js';
 
@@ -191,7 +191,13 @@ const scheduler = new BroadcastScheduler(lobbyManager, clientRegistry, {
 scheduler.start();
 
 wss.on('connection', (ws) => {
+  ws.isAlive = true;
+  ws.on('pong', () => {
+    ws.isAlive = true;
+  });
+
   ws.on('message', (data) => {
+    ws.isAlive = true;
     try {
       const msg = JSON.parse(data);
       messageRouter(msg, ws);
@@ -268,6 +274,25 @@ wss.on('connection', (ws) => {
     broadcastLobbyList();
     broadcastOnlinePlayers();
   });
+});
+
+const wsHeartbeatInterval = setInterval(() => {
+  for (const ws of wss.clients) {
+    if (ws.isAlive === false) {
+      ws.terminate();
+      continue;
+    }
+    ws.isAlive = false;
+    try {
+      ws.ping();
+    } catch {
+      ws.terminate();
+    }
+  }
+}, WS_HEARTBEAT_INTERVAL_MS);
+
+wss.on('close', () => {
+  clearInterval(wsHeartbeatInterval);
 });
 
 server.listen(PORT, '0.0.0.0', () => {
