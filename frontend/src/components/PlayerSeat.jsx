@@ -25,18 +25,22 @@ const PlayerSeat = React.memo(function PlayerSeat({ p, idx, pos, isMobilePortrai
 
   const cardRef = useRef(null);
   const [cardSize, setCardSize] = useState({ width: 150, height: 110 });
+  const hasPos = Boolean(pos);
 
   useEffect(() => {
-    if (!cardRef.current) return;
-    const observer = new ResizeObserver(() => {
-      if (cardRef.current) {
-        const { width, height } = cardRef.current.getBoundingClientRect();
-        setCardSize({ width, height });
+    if (!hasPos || !cardRef.current) return;
+    const el = cardRef.current;
+    const updateSize = () => {
+      const { width, height } = el.getBoundingClientRect();
+      if (width > 0 && height > 0) {
+        setCardSize((prev) => (prev.width === width && prev.height === height ? prev : { width, height }));
       }
-    });
-    observer.observe(cardRef.current);
+    };
+    updateSize();
+    const observer = new ResizeObserver(updateSize);
+    observer.observe(el);
     return () => observer.disconnect();
-  }, [isMobilePortrait]);
+  }, [hasPos, isMobilePortrait]);
 
   const isWinner = winnerIds && winnerIds.includes(p.id);
   const isSelf = p.id === playerId;
