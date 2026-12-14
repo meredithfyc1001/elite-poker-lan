@@ -27,7 +27,12 @@ export default function LobbyList({ ws, playerName, onCreateLobby, onJoinLobby, 
     if (!ws) return;
 
     const handleMessages = (event) => {
-      const data = JSON.parse(event.data);
+      let data;
+      try {
+        data = JSON.parse(event.data);
+      } catch {
+        return;
+      }
       if (data.type === 'lobbyList') {
         setLobbies(data.lobbies || []);
       } else if (data.type === 'onlinePlayers') {

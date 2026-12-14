@@ -175,12 +175,16 @@ export function handleJoinLobby(msg, ws, clients, lobbyManager, broadcastGameSta
 export function handleLeaveLobby(ws, clients, lobbyManager, broadcastGameState, broadcastDealerMessage, broadcastLobbyList, broadcastOnlinePlayers, disconnectedSessions) {
   const client = clients.get(ws);
   if (!client || !client.lobbyId) return;
+  const lobbyId = client.lobbyId;
   const pending = disconnectedSessions?.get(client.playerId);
   if (pending?.timerId) clearTimeout(pending.timerId);
   disconnectedSessions?.delete(client.playerId);
-  lobbyManager.leaveLobby(client.lobbyId, client.playerId);
+  const leaveResult = lobbyManager.leaveLobby(lobbyId, client.playerId);
   const dealerMsg = getDealerMessage('playerLeft', { name: client.name });
-  broadcastGameState(client.lobbyId, dealerMsg);
+  broadcastGameState(lobbyId, dealerMsg);
+  if (leaveResult?.adminChanged && leaveResult.newAdminName) {
+    broadcastDealerMessage(lobbyId, `房主权限已自动移交给 ${leaveResult.newAdminName}。`);
+  }
   client.lobbyId = null;
   ws.send(JSON.stringify({ type: 'leftLobby' }));
   broadcastLobbyList();
@@ -190,13 +194,17 @@ export function handleLeaveLobby(ws, clients, lobbyManager, broadcastGameState, 
 export function handleReturnToLobby(ws, clients, lobbyManager, broadcastGameState, broadcastDealerMessage, broadcastLobbyList, broadcastOnlinePlayers, clearAllTimers, disconnectedSessions) {
   const client = clients.get(ws);
   if (!client || !client.lobbyId) return;
+  const lobbyId = client.lobbyId;
   const pending = disconnectedSessions?.get(client.playerId);
   if (pending?.timerId) clearTimeout(pending.timerId);
   disconnectedSessions?.delete(client.playerId);
-  clearAllTimers(client.lobbyId, clients);
-  lobbyManager.leaveLobby(client.lobbyId, client.playerId);
+  clearAllTimers(lobbyId, clients);
+  const leaveResult = lobbyManager.leaveLobby(lobbyId, client.playerId);
   const dealerMsg = getDealerMessage('playerLeft', { name: client.name });
-  broadcastGameState(client.lobbyId, dealerMsg);
+  broadcastGameState(lobbyId, dealerMsg);
+  if (leaveResult?.adminChanged && leaveResult.newAdminName) {
+    broadcastDealerMessage(lobbyId, `房主权限已自动移交给 ${leaveResult.newAdminName}。`);
+  }
   client.lobbyId = null;
   ws.send(JSON.stringify({ type: 'leftLobby' }));
   broadcastLobbyList();
@@ -215,14 +223,36 @@ export function handleLobbyChat(msg, ws, clients, broadcastGeneralChat) {
   }
 }
 
-export function handleKickPlayer(msg, ws, clients, lobbyManager, broadcastGameState, broadcastSystemMessage, broadcastLobbyList, broadcastOnlinePlayers) {
+export function handleKickPlayer(msg, ws, clients, lobbyManager, broadcastGameState, broadcastSystemMessage, broadcastLobbyList, broadcastOnlinePlayers, disconnectedSessions, timerUtils) {
   const client = clients.get(ws);
   if (!client || !client.lobbyId) return;
+  const lobbyId = client.lobbyId;
   const { targetId } = msg;
-  const result = lobbyManager.kickPlayer(client.lobbyId, targetId, client.playerId);
+  const result = lobbyManager.kickPlayer(lobbyId, targetId, client.playerId);
   if (result.success) {
+    // Clear any grace-window reconnect session for the kicked player
+    const pending = disconnectedSessions?.get(targetId);
+    if (pending?.timerId) clearTimeout(pending.timerId);
+    disconnectedSessions?.delete(targetId);
+
+    // Notify and remove the kicked player's active WebSocket from the room
+    for (const [targetWs, targetClient] of clients.entries()) {
+      if (targetClient.playerId === targetId && targetClient.lobbyId === lobbyId) {
+        timerUtils?.clearTimer(targetWs, clients);
+        targetClient.lobbyId = null;
+        if (targetWs.readyState === 1) {
+          targetWs.send(JSON.stringify({
+            type: 'kicked',
+            lobbyId,
+            message: '你已被房主移出该牌桌',
+          }));
+          targetWs.send(JSON.stringify({ type: 'leftLobby', reason: 'kicked' }));
+        }
+      }
+    }
+
     const dealerMsg = getDealerMessage('playerKicked', { name: result.targetName || '该玩家' });
-    broadcastGameState(client.lobbyId, dealerMsg);
+    broadcastGameState(lobbyId, dealerMsg);
     broadcastLobbyList();
     broadcastOnlinePlayers();
   } else {

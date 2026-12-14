@@ -73,7 +73,7 @@ export function createMessageRouter(deps) {
     } else if (type === 'resume') {
       gameHandlers.handleResume(msg, ws, clientRegistry, lobbyManager, broadcastGameState, broadcastSystemMessage, timerUtils.ensureTurnTimer);
     } else if (type === 'kickPlayer') {
-      lobbyHandlers.handleKickPlayer(msg, ws, clientRegistry, lobbyManager, broadcastGameState, broadcastSystemMessage, broadcastLobbyList, broadcastOnlinePlayers);
+      lobbyHandlers.handleKickPlayer(msg, ws, clientRegistry, lobbyManager, broadcastGameState, broadcastSystemMessage, broadcastLobbyList, broadcastOnlinePlayers, disconnectedSessions, timerUtils);
     } else if (type === 'setPassword') {
       lobbyHandlers.handleSetPassword(msg, ws, clientRegistry, lobbyManager);
     } else if (type === 'getHandHistory') {

@@ -32,14 +32,20 @@ export default function HandInfo({
     return { equity: equityResult, handName: name, strengthPercent: strength };
   }, [holeCards, communityCards, opponentsCount, knownOpponentHands, showEquity, simpleStrength]);
 
-  const equityPercent = equity ? Math.round(equity.win * 100) : null;
+  const effectiveOpponentsCount =
+    knownOpponentHands && knownOpponentHands.length <= 3
+      ? knownOpponentHands.length
+      : Math.max(1, Number(opponentsCount) || 1);
+  const equityPercent = equity
+    ? Math.round((equity.win + (equity.tie || 0) / Math.max(2, effectiveOpponentsCount + 1)) * 100)
+    : null;
   const displayPercent = simpleStrength ? strengthPercent : equityPercent;
 
   const getBarColor = (pct) => {
-    if (pct >= 70) return '#ef4444';
-    if (pct >= 50) return '#f97316';
-    if (pct >= 30) return '#eab308';
-    return '#22c55e';
+    if (pct >= 65) return '#22c55e';
+    if (pct >= 45) return '#eab308';
+    if (pct >= 25) return '#f97316';
+    return '#ef4444';
   };
 
   if (compactInline) {

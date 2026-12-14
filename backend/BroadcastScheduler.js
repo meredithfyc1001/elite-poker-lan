@@ -121,7 +121,29 @@ export class BroadcastScheduler {
     }
   }
 
+  _pruneRemovedLobbies() {
+    const activeIds = this.lobbyManager.lobbies;
+    for (const lobbyId of this.lastWinnerMessageMap.keys()) {
+      if (!activeIds.has(lobbyId)) {
+        this.lastWinnerMessageMap.delete(lobbyId);
+      }
+    }
+    for (const lobbyId of this.lastSideBetMessageMap.keys()) {
+      if (!activeIds.has(lobbyId)) {
+        this.lastSideBetMessageMap.delete(lobbyId);
+      }
+    }
+    for (const key of this.broadcastedAchievementKeys.keys()) {
+      const sepIdx = key.indexOf('-');
+      const lobbyId = sepIdx > 0 ? key.slice(0, sepIdx) : key;
+      if (!activeIds.has(lobbyId)) {
+        this.broadcastedAchievementKeys.delete(key);
+      }
+    }
+  }
+
   _broadcastPeriodic() {
+    this._pruneRemovedLobbies();
     this.broadcastLobbyList();
     this.broadcastOnlinePlayers();
     for (const [lobbyId] of this.lobbyManager.lobbies.entries()) {

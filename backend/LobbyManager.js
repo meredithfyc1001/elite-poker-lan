@@ -152,7 +152,8 @@ export class LobbyManager {
 
   leaveLobby(lobbyId, playerId) {
     const lobby = this.lobbies.get(lobbyId);
-    if (!lobby) return;
+    if (!lobby) return { adminChanged: false };
+    const wasAdmin = lobby.adminId === playerId;
     const player = lobby.players.get(playerId);
     if (player) {
       lobby.game.removePlayer(player.id);
@@ -163,13 +164,30 @@ export class LobbyManager {
     }
     if (lobby.players.size === 0 && lobby.waitingList.length === 0) {
       this.removeLobby(lobbyId);
+      return { adminChanged: false, lobbyRemoved: true };
     }
+    if (wasAdmin && lobby.players.size > 0) {
+      const remaining = Array.from(lobby.players.values());
+      const nextAdmin = remaining.find((p) => !p.isSpectator) || remaining[0];
+      if (nextAdmin) {
+        lobby.adminId = nextAdmin.id;
+        lobby.game.adminId = nextAdmin.id;
+        return {
+          adminChanged: true,
+          newAdminId: nextAdmin.id,
+          newAdminName: nextAdmin.name,
+        };
+      }
+    }
+    return { adminChanged: false };
   }
 
   kickPlayer(lobbyId, targetPlayerId, requesterId) {
     const lobby = this.lobbies.get(lobbyId);
     if (!lobby) return { success: false, message: '房间不存在或已解散' };
     if (lobby.adminId !== requesterId) return { success: false, message: '仅房主可以移出玩家' };
+    if (targetPlayerId === requesterId) return { success: false, message: '无法移出房主本人' };
+    if (!lobby.players.has(targetPlayerId)) return { success: false, message: '该玩家已不在房间中' };
     const targetName = lobby.players.get(targetPlayerId)?.name || '该玩家';
     this.leaveLobby(lobbyId, targetPlayerId);
     return { success: true, targetName };

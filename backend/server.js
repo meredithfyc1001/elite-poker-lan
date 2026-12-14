@@ -232,10 +232,13 @@ wss.on('connection', (ws) => {
         );
         if (stillOnline) return;
 
-        lobbyManager.leaveLobby(lobbyId, playerId);
+        const leaveResult = lobbyManager.leaveLobby(lobbyId, playerId);
         broadcastGameState(lobbyId);
         const msg = getDealerMessage('playerLeft', { name: playerName });
         broadcastDealerMessage(lobbyId, msg);
+        if (leaveResult?.adminChanged && leaveResult.newAdminName) {
+          broadcastDealerMessage(lobbyId, `房主权限已自动移交给 ${leaveResult.newAdminName}。`);
+        }
         broadcastLobbyList();
         broadcastOnlinePlayers();
       }, RECONNECT_GRACE_MS);
@@ -253,10 +256,13 @@ wss.on('connection', (ws) => {
     }
 
     if (client.lobbyId) {
-      lobbyManager.leaveLobby(client.lobbyId, client.playerId);
+      const leaveResult = lobbyManager.leaveLobby(client.lobbyId, client.playerId);
       broadcastGameState(client.lobbyId);
       const msg = getDealerMessage('playerLeft', { name: client.name || '一位玩家' });
       broadcastDealerMessage(client.lobbyId, msg);
+      if (leaveResult?.adminChanged && leaveResult.newAdminName) {
+        broadcastDealerMessage(client.lobbyId, `房主权限已自动移交给 ${leaveResult.newAdminName}。`);
+      }
       timerUtils.clearAllTimers(client.lobbyId, clientRegistry);
     }
     broadcastLobbyList();

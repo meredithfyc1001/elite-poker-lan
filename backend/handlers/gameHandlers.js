@@ -150,6 +150,10 @@ export function handleReveal(msg, ws, clients, lobbyManager, broadcastGameState)
 export function handlePause(msg, ws, clients, lobbyManager, broadcastGameState, broadcastSystemMessage, clearAllTimers) {
   const client = clients.get(ws);
   if (!client || !client.lobbyId) return;
+  if (!lobbyManager.isAdmin(client.lobbyId, client.playerId)) {
+    ws.send(JSON.stringify({ type: 'error', message: '仅房主可以暂停或恢复牌局' }));
+    return;
+  }
   const lobby = lobbyManager.getLobby(client.lobbyId);
   if (!lobby || lobby.game.paused) return;
   lobby.game.pause();
@@ -161,6 +165,10 @@ export function handlePause(msg, ws, clients, lobbyManager, broadcastGameState, 
 export function handleResume(msg, ws, clients, lobbyManager, broadcastGameState, broadcastSystemMessage, ensureTurnTimer) {
   const client = clients.get(ws);
   if (!client || !client.lobbyId) return;
+  if (!lobbyManager.isAdmin(client.lobbyId, client.playerId)) {
+    ws.send(JSON.stringify({ type: 'error', message: '仅房主可以暂停或恢复牌局' }));
+    return;
+  }
   const lobby = lobbyManager.getLobby(client.lobbyId);
   if (!lobby || !lobby.game.paused) return;
   lobby.game.resume();

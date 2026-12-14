@@ -255,18 +255,20 @@ export default function SettingsPanel({
           </label>
         </div>
 
-        {/* Game Control */}
-        <div className="px-4 py-3" style={sectionBorder}>
-          <div className="mb-2">
-            <SectionHeader icon={isPaused ? IconPlay : IconPause}>牌局控制</SectionHeader>
+        {/* Game Control (Admin only) */}
+        {isAdmin && (
+          <div className="px-4 py-3" style={sectionBorder}>
+            <div className="mb-2">
+              <SectionHeader icon={isPaused ? IconPlay : IconPause}>牌局控制（房主）</SectionHeader>
+            </div>
+            <ToggleRow
+              active={!isPaused}
+              onClick={togglePause}
+              label={isPaused ? '点击恢复牌局' : '暂停当前牌局'}
+              stateLabel={isPaused ? '恢复' : '暂停'}
+            />
           </div>
-          <ToggleRow
-            active={!isPaused}
-            onClick={togglePause}
-            label={isPaused ? '点击恢复牌局' : '暂停当前牌局'}
-            stateLabel={isPaused ? '恢复' : '暂停'}
-          />
-        </div>
+        )}
 
         {isAdmin && (
           <div className="px-4 py-3" style={sectionBorder}>

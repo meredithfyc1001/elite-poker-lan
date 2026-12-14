@@ -80,9 +80,11 @@ function getStraightHigh(ranks) {
 }
 
 function compareHands(h1, h2) {
+  // Lower rank number is stronger (1 = Royal Flush, 10 = High Card)
   if (h1.rank !== h2.rank) return h2.rank - h1.rank;
-  for (let i = 0; i < h1.kickers.length; i++) {
-    if (h1.kickers[i] !== h2.kickers[i]) return h2.kickers[i] - h1.kickers[i];
+  const len = Math.min(h1.kickers.length, h2.kickers.length);
+  for (let i = 0; i < len; i++) {
+    if (h1.kickers[i] !== h2.kickers[i]) return h1.kickers[i] - h2.kickers[i];
   }
   return 0;
 }
@@ -128,8 +130,13 @@ function buildDeckExcluding(...excludedCards) {
 
 function calculateExactEquity(holeCards, communityCards, knownOpponentHands) {
   if (!holeCards || holeCards.length < 2) return { win: 0, lose: 0, tie: 0 };
-  const knownCards = [...holeCards, ...communityCards, ...knownOpponentHands.flat()];
-  const remainingNeeded = 5 - communityCards.length;
+  const validOpponents = (knownOpponentHands || []).filter(
+    (h) => Array.isArray(h) && h.length >= 2 && !h.some((c) => c?.hidden || !c?.rank)
+  );
+  if (validOpponents.length === 0) return { win: 1, lose: 0, tie: 0 };
+
+  const knownCards = [...holeCards, ...communityCards, ...validOpponents.flat()];
+  const remainingNeeded = Math.max(0, 5 - communityCards.length);
   const deck = buildDeckExcluding(...knownCards);
   const combos = getCombinations(deck, remainingNeeded);
 
@@ -139,17 +146,15 @@ function calculateExactEquity(holeCards, communityCards, knownOpponentHands) {
     const myBest = getBestHand([...holeCards, ...fullCommunity]);
     if (!myBest) continue;
     let bestOpp = null;
-    let isTie = false;
-    for (const oppHand of knownOpponentHands) {
+    for (const oppHand of validOpponents) {
       const oppBest = getBestHand([...oppHand, ...fullCommunity]);
       if (!oppBest) continue;
       if (!bestOpp || compareHands(oppBest, bestOpp) > 0) bestOpp = oppBest;
-      if (compareHands(myBest, oppBest) === 0) isTie = true;
     }
     if (!bestOpp) continue;
     const cmp = compareHands(myBest, bestOpp);
-    if (isTie) ties++;
-    else if (cmp > 0) wins++;
+    if (cmp > 0) wins++;
+    else if (cmp === 0) ties++;
     else losses++;
   }
   const total = wins + losses + ties;
@@ -158,34 +163,51 @@ function calculateExactEquity(holeCards, communityCards, knownOpponentHands) {
 
 function calculateMonteCarloEquity(holeCards, communityCards, opponents) {
   if (!holeCards || holeCards.length < 2) return { win: 0, lose: 0, tie: 0 };
+  const oppCount = Math.max(0, Number(opponents) || 0);
+  if (oppCount === 0) return { win: 1, lose: 0, tie: 0 };
+
   const excluded = [...holeCards, ...communityCards];
   const deck = buildDeckExcluding(...excluded);
+  const pool = [...deck];
+  const remainingNeeded = Math.max(0, 5 - communityCards.length);
+  const cardsNeeded = Math.min(pool.length, remainingNeeded + oppCount * 2);
+
   let wins = 0, losses = 0, ties = 0;
 
   for (let t = 0; t < MONTE_CARLO_TRIALS; t++) {
-    const shuffled = [...deck].sort(() => Math.random() - 0.5);
-    const remainingNeeded = 5 - communityCards.length;
-    const simCommunity = [...communityCards, ...shuffled.slice(0, remainingNeeded)];
+    // Unbiased partial Fisher-Yates shuffle for only the cards needed in this trial
+    for (let i = 0; i < cardsNeeded; i++) {
+      const j = i + Math.floor(Math.random() * (pool.length - i));
+      const tmp = pool[i];
+      pool[i] = pool[j];
+      pool[j] = tmp;
+    }
+
+    const simCommunity = remainingNeeded > 0
+      ? [...communityCards, ...pool.slice(0, remainingNeeded)]
+      : communityCards;
     const myBest = getBestHand([...holeCards, ...simCommunity]);
     if (!myBest) continue;
 
-    let isTie = false;
-    let isWin = true;
+    let lost = false;
+    let tied = false;
     let offset = remainingNeeded;
-    for (let o = 0; o < opponents; o++) {
-      if (offset + 1 >= shuffled.length) break;
-      const oppHand = [shuffled[offset], shuffled[offset+1]];
+    for (let o = 0; o < oppCount; o++) {
+      if (offset + 1 >= pool.length) break;
+      const oppBest = getBestHand([pool[offset], pool[offset + 1], ...simCommunity]);
       offset += 2;
-      const oppBest = getBestHand([...oppHand, ...simCommunity]);
       if (!oppBest) continue;
       const cmp = compareHands(myBest, oppBest);
-      if (cmp === 0) isTie = true;
-      if (cmp >= 0) isWin = false;  // myBest loses or ties -> not a win
+      if (cmp < 0) {
+        lost = true;
+        break;
+      }
+      if (cmp === 0) tied = true;
     }
 
-    if (isTie) ties++;
-    else if (isWin) wins++;
-    else losses++;
+    if (lost) losses++;
+    else if (tied) ties++;
+    else wins++;
   }
   const total = wins + losses + ties;
   return total ? { win: wins/total, lose: losses/total, tie: ties/total } : { win: 0, lose: 0, tie: 0 };
@@ -194,6 +216,10 @@ function calculateMonteCarloEquity(holeCards, communityCards, opponents) {
 export function getBestHandName(holeCards, communityCards) {
   if (!holeCards || holeCards.length < 2) return '...';
   const allCards = [...holeCards, ...communityCards];
+  if (allCards.length < 5) {
+    if (holeCards[0].rank === holeCards[1].rank) return 'One Pair';
+    return 'High Card';
+  }
   const best = getBestHand(allCards);
   if (!best) return 'High Card';
   const names = {

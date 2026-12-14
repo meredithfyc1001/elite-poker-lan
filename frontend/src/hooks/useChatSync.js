@@ -12,6 +12,9 @@ export function useChatSync(ws, gameState) {
 
   const bubbleTimersRef = useRef({});
   const chatAutoCloseRef = useRef(null);
+  const systemTimerRef = useRef(null);
+  const achievementTimerRef = useRef(null);
+  const sideBetTimerRef = useRef(null);
   const gameStateRef = useRef(gameState);
 
   useEffect(() => {
@@ -19,10 +22,35 @@ export function useChatSync(ws, gameState) {
   }, [gameState]);
 
   useEffect(() => {
+    return () => {
+      Object.values(bubbleTimersRef.current).forEach((id) => clearTimeout(id));
+      bubbleTimersRef.current = {};
+      if (chatAutoCloseRef.current) clearTimeout(chatAutoCloseRef.current);
+      if (systemTimerRef.current) clearTimeout(systemTimerRef.current);
+      if (achievementTimerRef.current) clearTimeout(achievementTimerRef.current);
+      if (sideBetTimerRef.current) clearTimeout(sideBetTimerRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
     if (!ws) return;
 
+    const scheduleSystemMessage = (text, duration = TOAST_DURATION) => {
+      setSystemMessage(text);
+      if (systemTimerRef.current) clearTimeout(systemTimerRef.current);
+      systemTimerRef.current = setTimeout(() => {
+        setSystemMessage(null);
+        systemTimerRef.current = null;
+      }, duration);
+    };
+
     const handleMessage = (event) => {
-      const data = JSON.parse(event.data);
+      let data;
+      try {
+        data = JSON.parse(event.data);
+      } catch {
+        return;
+      }
 
       if (data.type === 'chat') {
         setChatMessages((prev) => {
@@ -39,14 +67,18 @@ export function useChatSync(ws, gameState) {
           if (bubbleTimersRef.current[senderPlayer.id]) clearTimeout(bubbleTimersRef.current[senderPlayer.id]);
           bubbleTimersRef.current[senderPlayer.id] = setTimeout(() => {
             setSpeechBubbles((prev) => prev.filter((b) => b.id !== newBubble.id));
+            delete bubbleTimersRef.current[senderPlayer.id];
           }, SPEECH_BUBBLE_DURATION);
         }
       } else if (data.type === 'system') {
-        setSystemMessage(data.text);
-        setTimeout(() => setSystemMessage(null), TOAST_DURATION);
+        scheduleSystemMessage(data.text, TOAST_DURATION);
       } else if (data.type === 'achievement') {
         setAchievementToast({ player: data.playerName, name: data.name, desc: data.desc });
-        setTimeout(() => setAchievementToast(null), SIDE_BET_WIN_DURATION);
+        if (achievementTimerRef.current) clearTimeout(achievementTimerRef.current);
+        achievementTimerRef.current = setTimeout(() => {
+          setAchievementToast(null);
+          achievementTimerRef.current = null;
+        }, SIDE_BET_WIN_DURATION);
       } else if (data.type === 'sideBetWin') {
         setSideBetWin({
           bettorName: data.bettorName,
@@ -56,10 +88,13 @@ export function useChatSync(ws, gameState) {
           total: data.amount + data.profit,
           refunded: !!data.refunded,
         });
-        setTimeout(() => setSideBetWin(null), SIDE_BET_WIN_DURATION);
+        if (sideBetTimerRef.current) clearTimeout(sideBetTimerRef.current);
+        sideBetTimerRef.current = setTimeout(() => {
+          setSideBetWin(null);
+          sideBetTimerRef.current = null;
+        }, SIDE_BET_WIN_DURATION);
       } else if (data.type === 'sitInSuccess') {
-        setSystemMessage('你已成功入座！');
-        setTimeout(() => setSystemMessage(null), 2000);
+        scheduleSystemMessage('你已成功入座！', 2000);
       } else if (data.type === 'privateMessage') {
         const msg = {
           sender: data.sender,

@@ -36,7 +36,7 @@ const PlayerSeat = React.memo(function PlayerSeat({ p, idx, pos, isMobilePortrai
     });
     observer.observe(cardRef.current);
     return () => observer.disconnect();
-  }, [gameState, isMobilePortrait]);
+  }, [isMobilePortrait]);
 
   const isWinner = winnerIds && winnerIds.includes(p.id);
   const isSelf = p.id === playerId;

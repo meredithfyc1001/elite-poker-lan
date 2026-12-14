@@ -11,12 +11,26 @@ export function useGameStateSync(ws, soundEnabledRef) {
 
   const prevCommunityLengthRef = useRef(0);
   const lastWinnerRef = useRef(null);
+  const cardRevealTimerRef = useRef(null);
+  const winnerTimerRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (cardRevealTimerRef.current) clearTimeout(cardRevealTimerRef.current);
+      if (winnerTimerRef.current) clearTimeout(winnerTimerRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     if (!ws) return;
 
     const handleMessage = (event) => {
-      const data = JSON.parse(event.data);
+      let data;
+      try {
+        data = JSON.parse(event.data);
+      } catch {
+        return;
+      }
       if (data.type === 'gameState') {
         const newCommLength = data.state.communityCards?.length || 0;
         const oldLength = prevCommunityLengthRef.current;
@@ -25,7 +39,11 @@ export function useGameStateSync(ws, soundEnabledRef) {
           for (let i = oldLength; i < newCommLength; i++) newIndices.push(i);
           setNewCardIndices(newIndices);
           if (soundEnabledRef.current) cardDeal();
-          setTimeout(() => setNewCardIndices([]), CARD_REVEAL_TIMEOUT);
+          if (cardRevealTimerRef.current) clearTimeout(cardRevealTimerRef.current);
+          cardRevealTimerRef.current = setTimeout(() => {
+            setNewCardIndices([]);
+            cardRevealTimerRef.current = null;
+          }, CARD_REVEAL_TIMEOUT);
         }
         prevCommunityLengthRef.current = newCommLength;
 
@@ -53,9 +71,11 @@ export function useGameStateSync(ws, soundEnabledRef) {
               data.state.winner.hasSidePotWinners ? '主池/边池结算' : data.state.winner.handName
             );
             if (soundEnabledRef.current) winnerFanfare();
-            setTimeout(() => {
+            if (winnerTimerRef.current) clearTimeout(winnerTimerRef.current);
+            winnerTimerRef.current = setTimeout(() => {
               setWinnerEffect(null);
               setWinningHandName(null);
+              winnerTimerRef.current = null;
             }, 3000);
           }
         }

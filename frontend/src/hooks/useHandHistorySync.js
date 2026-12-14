@@ -7,7 +7,12 @@ export function useHandHistorySync(ws) {
     if (!ws) return;
 
     const handleMessage = (event) => {
-      const data = JSON.parse(event.data);
+      let data;
+      try {
+        data = JSON.parse(event.data);
+      } catch {
+        return;
+      }
       if (data.type === 'handHistory') {
         setHandHistory(data.history || []);
       }

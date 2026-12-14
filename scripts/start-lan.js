@@ -15,7 +15,9 @@ const forceRebuild =
   args.has('--rebuild') ||
   process.env.npm_config_rebuild === 'true';
 const buildOnly = args.has('--build-only');
+const showDebugLogs = args.has('--debug') || process.env.POKER_DEBUG_LOGS === '1';
 const isWin = process.platform === 'win32';
+const HOLE_CARD_SPOILER_RE = /\bcards:\s+(?:10|[2-9JQKA])[♠♥♦♣]\s+(?:10|[2-9JQKA])[♠♥♦♣]/;
 
 function runNpm(npmArgs, cwd) {
   const npmExecPath = process.env.npm_execpath;
@@ -100,9 +102,30 @@ function startServer() {
   console.log(`[LAN] 正在启动德州扑克局域网单端口服务（端口 ${port}）...`);
   const child = spawn(process.execPath, [serverEntry], {
     cwd: backendDir,
-    stdio: 'inherit',
+    stdio: showDebugLogs ? 'inherit' : ['inherit', 'pipe', 'inherit'],
     env: childEnv,
   });
+
+  if (!showDebugLogs && child.stdout) {
+    let buffer = '';
+    child.stdout.setEncoding('utf8');
+    child.stdout.on('data', (chunk) => {
+      buffer += chunk;
+      const lines = buffer.split(/\r?\n/);
+      buffer = lines.pop() ?? '';
+      for (const line of lines) {
+        if (!HOLE_CARD_SPOILER_RE.test(line)) {
+          process.stdout.write(`${line}\n`);
+        }
+      }
+    });
+    child.stdout.on('end', () => {
+      if (buffer && !HOLE_CARD_SPOILER_RE.test(buffer)) {
+        process.stdout.write(buffer);
+      }
+      buffer = '';
+    });
+  }
 
   const forwardSignal = (signal) => {
     if (!child.killed) {

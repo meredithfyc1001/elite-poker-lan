@@ -596,9 +596,13 @@ function AppRoutes({ ws, playerId, playerName, setPlayerId, setPlayerName, setWs
       if (locationRef.current.pathname !== targetPath) {
         navigate(targetPath, { replace: true });
       }
+    } else if (data.type === 'kicked') {
+      sessionStorage.removeItem(PENDING_LOBBY_KEY);
+      showToast(data.message || '你已被房主移出该牌桌', 'error');
+      navigate('/lobby', { replace: true });
     } else if (data.type === 'leftLobby') {
       sessionStorage.removeItem(PENDING_LOBBY_KEY);
-      navigate('/lobby');
+      navigate('/lobby', { replace: true });
     } else if (data.type === 'error') {
       if (connectionStatus === 'connecting') setConnectionStatus('idle');
       if (data.code === 'INVALID_PASSWORD' && data.lobbyId && ws && ws.readyState === WebSocket.OPEN) {
