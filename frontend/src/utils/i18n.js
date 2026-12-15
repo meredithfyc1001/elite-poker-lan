@@ -71,3 +71,19 @@ export function formatChips(amount) {
   if (num >= 10_000) return `${(num / 1_000).toFixed(1).replace(/\.0$/, '')}K`;
   return num.toLocaleString('zh-CN');
 }
+
+export function formatStack(amount, { unit = 'chips', bigBlind = 20, compact = false } = {}) {
+  const num = Number(amount) || 0;
+  if (unit === 'bb') {
+    const bb = Math.max(1, Number(bigBlind) || 20);
+    const val = num / bb;
+    const suffix = compact ? 'BB' : ' BB';
+    if (val >= 10_000) {
+      return `${(val / 1_000).toFixed(1).replace(/\.0$/, '')}K${suffix}`;
+    }
+    const rounded = Math.round(val * 10) / 10;
+    const text = Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
+    return `${text}${suffix}`;
+  }
+  return formatChips(num);
+}

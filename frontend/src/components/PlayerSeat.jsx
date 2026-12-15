@@ -4,7 +4,7 @@ import HandInfo from './HandInfo.jsx';
 import TimerRing from './TimerRing.jsx';
 import GameContext from '../context/GameContext';
 import { IconCrown, IconX } from './icons.jsx';
-import { formatChips, translateActionBadge } from '../utils/i18n.js';
+import { formatStack, translateActionBadge } from '../utils/i18n.js';
 
 const PlayerSeat = React.memo(function PlayerSeat({ p, idx, pos, isMobilePortrait = false }) {
   const {
@@ -22,6 +22,8 @@ const PlayerSeat = React.memo(function PlayerSeat({ p, idx, pos, isMobilePortrai
     sbId,
     bbId,
     onRequestKick,
+    chipDisplayUnit = 'chips',
+    toggleChipDisplayUnit,
   } = useContext(GameContext);
 
   const cardRef = useRef(null);
@@ -51,6 +53,8 @@ const PlayerSeat = React.memo(function PlayerSeat({ p, idx, pos, isMobilePortrai
   const isSB = sbId === p.id;
   const isBB = bbId === p.id;
   const compactOpponent = isMobilePortrait && !isSelf;
+  const bigBlind = gameState?.bigBlind || 20;
+  const fmtStack = (amt) => formatStack(amt, { unit: chipDisplayUnit, bigBlind, compact: true });
 
   const knownOpponentHands = useMemo(() => {
     if (!showdownActive) return null;
@@ -69,7 +73,7 @@ const PlayerSeat = React.memo(function PlayerSeat({ p, idx, pos, isMobilePortrai
 
   const lastActionType = p.lastAction?.type;
   const actionLabel = lastActionType
-    ? `${translateActionBadge(lastActionType)}${p.lastAction.amount > 0 ? ` ${formatChips(p.lastAction.amount)}` : ''}`
+    ? `${translateActionBadge(lastActionType)}${p.lastAction.amount > 0 ? ` ${fmtStack(p.lastAction.amount)}` : ''}`
     : null;
   const actionColor =
     lastActionType === 'fold' ? '#f08080'
@@ -191,9 +195,29 @@ const PlayerSeat = React.memo(function PlayerSeat({ p, idx, pos, isMobilePortrai
 
           {/* Chips + action row */}
           <div className="flex items-center justify-between px-1 mt-0.5 h-4 sm:h-5 gap-1">
-            <span className="text-[11px] sm:text-xs font-mono font-semibold truncate" style={{ color: '#5fd08a' }}>
-              {formatChips(p.chips)}
-            </span>
+            {isSelf && toggleChipDisplayUnit ? (
+              <button
+                type="button"
+                data-testid="hero-chip-toggle"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  toggleChipDisplayUnit();
+                }}
+                title="点击切换 筹码 / BB 显示"
+                className="text-[11px] sm:text-xs font-mono font-semibold truncate rounded px-1 -ml-1 hover:bg-white/10 active:scale-95 transition-all cursor-pointer"
+                style={{ color: '#5fd08a' }}
+              >
+                {fmtStack(p.chips)}
+              </button>
+            ) : (
+              <span
+                data-testid="seat-chip-amount"
+                className="text-[11px] sm:text-xs font-mono font-semibold truncate"
+                style={{ color: '#5fd08a' }}
+              >
+                {fmtStack(p.chips)}
+              </span>
+            )}
             {p.disconnected ? (
               <span
                 className="text-[9px] sm:text-[10px] font-bold px-1 py-px rounded-full whitespace-nowrap shrink-0"

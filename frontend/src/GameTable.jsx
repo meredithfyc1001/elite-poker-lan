@@ -9,6 +9,8 @@ import GameOverlays from './components/GameOverlays.jsx';
 import ChipStack from './components/ChipStack.jsx';
 import QrInviteModal from './components/QrInviteModal.jsx';
 import DialogModal from './components/DialogModal.jsx';
+import HandRankingsModal from './components/HandRankingsModal.jsx';
+import AllInShowdownOverlay from './components/AllInShowdownOverlay.jsx';
 import GameContext from './context/GameContext';
 import {
   IconChat,
@@ -18,6 +20,7 @@ import {
   IconHistory,
   IconTrophy,
   IconHome,
+  IconBook,
 } from './components/icons.jsx';
 import { usePlayerPositions } from './hooks/usePlayerPositions';
 import { useGameActions } from './hooks/useGameActions';
@@ -62,11 +65,15 @@ export default function GameTable({
   const [showHandInfo, setShowHandInfo] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [showQrModal, setShowQrModal] = useState(false);
+  const [showHandRankings, setShowHandRankings] = useState(false);
   const [showMobileLeaderboard, setShowMobileLeaderboard] = useState(false);
   const [resetConfirm, setResetConfirm] = useState(false);
   const [kickTarget, setKickTarget] = useState(null);
   const [showPasswordModal, setShowPasswordModal] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(true);
+  const [chipDisplayUnit, setChipDisplayUnit] = useState(
+    () => (localStorage.getItem('pokerChipUnit') === 'bb' ? 'bb' : 'chips')
+  );
   const [cardBack, setCardBack] = useState(
     () => localStorage.getItem('pokerCardBack') || 'classic'
   );
@@ -80,6 +87,14 @@ export default function GameTable({
   const [performanceMode, setPerformanceMode] = useState(
     () => localStorage.getItem('performanceMode') === 'true'
   );
+
+  const toggleChipDisplayUnit = useCallback(() => {
+    setChipDisplayUnit((prev) => {
+      const next = prev === 'bb' ? 'chips' : 'bb';
+      localStorage.setItem('pokerChipUnit', next);
+      return next;
+    });
+  }, []);
 
   const tableContainerRef = useRef(null);
   const playerRefs = useRef({});
@@ -485,6 +500,8 @@ export default function GameTable({
     sbId: blindIds.sbId,
     bbId: blindIds.bbId,
     onRequestKick: setKickTarget,
+    chipDisplayUnit,
+    toggleChipDisplayUnit,
   }), [
     gameState,
     playerId,
@@ -503,6 +520,8 @@ export default function GameTable({
     getChipStackScreenPos,
     getPotScreenPos,
     blindIds,
+    chipDisplayUnit,
+    toggleChipDisplayUnit,
   ]);
 
   const myTurn = Boolean(
@@ -523,7 +542,11 @@ export default function GameTable({
         turnNotifySound();
       }
       try {
-        if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+        if (
+          typeof navigator !== 'undefined' &&
+          typeof navigator.vibrate === 'function' &&
+          (!navigator.userActivation || navigator.userActivation.hasBeenActive)
+        ) {
           navigator.vibrate(50);
         }
       } catch {
@@ -577,20 +600,20 @@ export default function GameTable({
         className="fixed inset-0 h-[100dvh] w-full flex flex-col overflow-hidden"
         style={{ background: 'var(--bg-gradient)' }}
       >
-        {/* Compact Top Toolbar (room code, blinds, QR invite, history drawer, leaderboard, chat, settings) */}
+        {/* Compact Top Toolbar (room code, BB toggle, blinds, QR invite, hand rankings, leaderboard, history, chat, settings) */}
         <header
-          className="h-12 shrink-0 px-2 sm:px-3 flex items-center justify-between gap-1.5 z-[70] backdrop-blur-md"
+          className="h-12 shrink-0 px-1.5 sm:px-3 flex items-center justify-between gap-1 sm:gap-1.5 z-[70] backdrop-blur-md"
           style={{
             background: 'var(--panel-bg)',
             borderBottom: '1px solid var(--panel-border)',
           }}
         >
-          {/* Left: Home + Room Code + Blinds/Round */}
-          <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+          {/* Left: Home + Room Code + BB/Chips Toggle + Blinds/Round */}
+          <div className="flex items-center gap-1 sm:gap-2 min-w-0">
             <button
               type="button"
               onClick={onReturnToLobby}
-              className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-all hover:brightness-125"
+              className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center shrink-0 transition-all hover:brightness-125"
               title="返回大厅"
               style={{
                 background: 'rgba(255,255,255,0.06)',
@@ -598,13 +621,13 @@ export default function GameTable({
                 color: 'var(--text-muted)',
               }}
             >
-              <IconHome size={15} />
+              <IconHome size={14} />
             </button>
 
             <button
               type="button"
               onClick={() => setShowQrModal(true)}
-              className="flex items-center gap-1.5 px-2 py-1 rounded-lg text-xs font-mono font-bold shrink-0 transition-all hover:brightness-125"
+              className="flex items-center gap-1 px-1.5 sm:px-2 py-1 rounded-lg text-[11px] sm:text-xs font-mono font-bold shrink-0 transition-all hover:brightness-125"
               title="点击查看扫码邀请"
               style={{
                 background: 'var(--accent-soft)',
@@ -614,6 +637,21 @@ export default function GameTable({
             >
               <span className="hidden xs:inline">房号</span>
               <span>{lobbyId}</span>
+            </button>
+
+            <button
+              type="button"
+              data-testid="toolbar-unit-toggle"
+              onClick={toggleChipDisplayUnit}
+              className="h-7 sm:h-8 px-1.5 sm:px-2 rounded-lg text-[10px] sm:text-xs font-mono font-bold shrink-0 transition-all hover:brightness-125 active:scale-95 whitespace-nowrap"
+              title="切换筹码显示方式（筹码 / BB）"
+              style={{
+                background: chipDisplayUnit === 'bb' ? 'var(--button-primary)' : 'rgba(255,255,255,0.06)',
+                border: `1px solid ${chipDisplayUnit === 'bb' ? 'var(--accent)' : 'var(--panel-border)'}`,
+                color: chipDisplayUnit === 'bb' ? '#10131c' : 'var(--text-primary)',
+              }}
+            >
+              {chipDisplayUnit === 'bb' ? 'BB' : '筹码'}
             </button>
 
             <div
@@ -633,12 +671,12 @@ export default function GameTable({
             </div>
           </div>
 
-          {/* Right: QR Invite, Mobile Leaderboard, Hand History Drawer, Mobile Chat, Settings */}
-          <div className="flex items-center gap-1.5 shrink-0">
+          {/* Right: QR Invite, Hand Rankings, Mobile Leaderboard, Hand History Drawer, Mobile Chat, Settings */}
+          <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
             <button
               type="button"
               onClick={() => setShowQrModal(true)}
-              className="h-8 px-2.5 rounded-lg flex items-center gap-1 text-xs font-semibold transition-all hover:brightness-110 whitespace-nowrap"
+              className="h-7 sm:h-8 px-2 sm:px-2.5 rounded-lg flex items-center gap-1 text-[11px] sm:text-xs font-semibold transition-all hover:brightness-110 whitespace-nowrap"
               title="扫码邀请好友直达本桌"
               data-testid="toolbar-qr-btn"
               style={{
@@ -647,14 +685,30 @@ export default function GameTable({
                 color: 'var(--accent)',
               }}
             >
-              <IconQrCode size={14} />
+              <IconQrCode size={13} />
               <span>扫码</span>
             </button>
 
             <button
               type="button"
+              onClick={() => setShowHandRankings(true)}
+              data-testid="toolbar-rankings-btn"
+              className="h-7 w-7 sm:h-8 sm:w-auto sm:px-2.5 rounded-lg flex items-center justify-center gap-1 text-xs font-medium transition-all hover:brightness-125 whitespace-nowrap"
+              title="牌型大小表（新手图鉴）"
+              style={{
+                background: showHandRankings ? 'var(--accent-soft)' : 'rgba(255,255,255,0.05)',
+                border: `1px solid ${showHandRankings ? 'var(--accent)' : 'var(--panel-border)'}`,
+                color: showHandRankings ? 'var(--accent)' : 'var(--text-primary)',
+              }}
+            >
+              <IconBook size={13} />
+              <span className="hidden sm:inline">牌型</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => setShowMobileLeaderboard(true)}
-              className="sm:hidden h-8 w-8 rounded-lg flex items-center justify-center transition-all hover:brightness-125"
+              className="sm:hidden h-7 w-7 rounded-lg flex items-center justify-center transition-all hover:brightness-125"
               title="实时排行榜"
               style={{
                 background: 'rgba(255,255,255,0.05)',
@@ -662,13 +716,13 @@ export default function GameTable({
                 color: 'var(--accent)',
               }}
             >
-              <IconTrophy size={14} />
+              <IconTrophy size={13} />
             </button>
 
             <button
               type="button"
               onClick={requestHandHistory}
-              className="h-8 px-2 sm:px-2.5 rounded-lg flex items-center gap-1 text-xs font-medium transition-all hover:brightness-125 whitespace-nowrap"
+              className="h-7 w-7 sm:h-8 sm:w-auto sm:px-2.5 rounded-lg flex items-center justify-center gap-1 text-xs font-medium transition-all hover:brightness-125 whitespace-nowrap"
               title="牌局历史日志"
               style={{
                 background: 'rgba(255,255,255,0.05)',
@@ -676,7 +730,7 @@ export default function GameTable({
                 color: 'var(--text-primary)',
               }}
             >
-              <IconHistory size={14} />
+              <IconHistory size={13} />
               <span className="hidden sm:inline">日志</span>
             </button>
 
@@ -684,7 +738,7 @@ export default function GameTable({
               type="button"
               onClick={handleChatToggle}
               data-testid="mobile-chat-btn"
-              className="relative sm:hidden h-8 w-8 rounded-lg flex items-center justify-center transition-all hover:brightness-125"
+              className="relative sm:hidden h-7 w-7 rounded-lg flex items-center justify-center transition-all hover:brightness-125"
               title={showChat ? '关闭聊天' : '牌桌聊天'}
               style={{
                 background: showChat ? 'var(--accent-soft)' : 'rgba(255,255,255,0.05)',
@@ -692,7 +746,7 @@ export default function GameTable({
                 color: showChat ? 'var(--accent)' : 'var(--text-primary)',
               }}
             >
-              <IconChat size={14} />
+              <IconChat size={13} />
               {unreadCount > 0 && !showChat && (
                 <span
                   data-testid="chat-unread-badge"
@@ -707,7 +761,7 @@ export default function GameTable({
               <button
                 type="button"
                 onClick={() => setShowSettings(!showSettings)}
-                className="h-8 w-8 rounded-lg flex items-center justify-center transition-all hover:brightness-125"
+                className="h-7 w-7 sm:h-8 sm:w-8 rounded-lg flex items-center justify-center transition-all hover:brightness-125"
                 title="牌桌设置"
                 style={{
                   background: showSettings ? 'var(--accent-soft)' : 'rgba(255,255,255,0.05)',
@@ -715,7 +769,7 @@ export default function GameTable({
                   color: showSettings ? 'var(--accent)' : 'var(--text-primary)',
                 }}
               >
-                <IconGear size={15} />
+                <IconGear size={14} />
               </button>
               <SettingsPanel
                 showSettings={showSettings}
@@ -741,6 +795,9 @@ export default function GameTable({
                 isAdmin={isAdmin}
                 setResetConfirm={setResetConfirm}
                 onOpenPasswordModal={() => setShowPasswordModal(true)}
+                chipDisplayUnit={chipDisplayUnit}
+                toggleChipDisplayUnit={toggleChipDisplayUnit}
+                onOpenHandRankings={() => setShowHandRankings(true)}
                 requestHandHistory={requestHandHistory}
                 onReturnToLobby={onReturnToLobby}
                 performanceMode={performanceMode}
@@ -814,6 +871,8 @@ export default function GameTable({
             currentRound={gameState.currentRound}
             mobileOpen={showMobileLeaderboard}
             onMobileClose={() => setShowMobileLeaderboard(false)}
+            chipDisplayUnit={chipDisplayUnit}
+            bigBlind={gameState.bigBlind || 20}
           />
 
           <Table
@@ -826,6 +885,7 @@ export default function GameTable({
                 : 0,
             }}
             isMobilePortrait={isMobilePortrait}
+            chipDisplayUnit={chipDisplayUnit}
           />
 
           {visibleChipStacks.map((stack) => (
@@ -844,6 +904,8 @@ export default function GameTable({
               <ChipStack
                 amount={isMobilePortrait ? stack.currentBet : stack.chips}
                 currentBet={stack.currentBet}
+                displayUnit={chipDisplayUnit}
+                bigBlind={gameState.bigBlind || 20}
               />
             </div>
           ))}
@@ -878,6 +940,8 @@ export default function GameTable({
               onAllIn={() => handleAction('allin')}
               toCall={toCall}
               minRaise={gameState.minRaise || gameState.bigBlind || MIN_RAISE}
+              bigBlind={gameState.bigBlind || 20}
+              chipDisplayUnit={chipDisplayUnit}
               playerChips={currentPlayer?.chips || 0}
               currentPot={gameState.totalPot}
               holeCards={currentPlayer?.holeCards || []}
@@ -886,6 +950,12 @@ export default function GameTable({
               onReveal={handleRevealCards}
             />
           )}
+
+          {/* GG Poker-style All-In Runout Drama & Live Equity HUD */}
+          <AllInShowdownOverlay
+            gameState={gameState}
+            chipDisplayUnit={chipDisplayUnit}
+          />
 
           <GameOverlays
             gameState={gameState}
@@ -909,6 +979,7 @@ export default function GameTable({
             playerId={playerId}
             sitIn={sitIn}
             dealerMessage={gameState?.dealerMessage}
+            chipDisplayUnit={chipDisplayUnit}
           />
 
           <QrInviteModal
@@ -916,6 +987,14 @@ export default function GameTable({
             onClose={() => setShowQrModal(false)}
             lobbyId={lobbyId}
             lobbyName={gameState?.lobbyName || ''}
+          />
+
+          <HandRankingsModal
+            isOpen={showHandRankings}
+            onClose={() => setShowHandRankings(false)}
+            holeCards={currentPlayer?.holeCards || []}
+            communityCards={gameState?.communityCards || []}
+            isActiveHand={Boolean(gameState?.handInProgress && currentPlayer && !currentPlayer.folded && !currentPlayer.isSpectator)}
           />
 
           <DialogModal

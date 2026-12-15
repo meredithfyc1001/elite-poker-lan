@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import Chat from './Chat.jsx';
 import BettingPanel from './BettingPanel.jsx';
 import { IconTrophy } from './icons.jsx';
-import { formatChips, translateHandName } from '../utils/i18n.js';
+import { formatChips, formatStack, translateHandName } from '../utils/i18n.js';
 
 const GameOverlays = React.memo(function GameOverlays({
   gameState,
@@ -26,6 +26,7 @@ const GameOverlays = React.memo(function GameOverlays({
   playerId,
   sitIn,
   dealerMessage,
+  chipDisplayUnit = 'chips',
 }) {
   const [displayedDealerMsg, setDisplayedDealerMsg] = useState(null);
   const dealerTimerRef = useRef(null);
@@ -167,7 +168,7 @@ const GameOverlays = React.memo(function GameOverlays({
               onClick={sitIn}
               disabled={gameState?.handInProgress}
             >
-              入座 · {formatChips(gameState.startingChips || 1000)}
+              入座 · {formatStack(gameState.startingChips || 1000, { unit: chipDisplayUnit, bigBlind: gameState?.bigBlind || 20, compact: true })}
             </button>
           </div>
         </div>

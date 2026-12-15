@@ -13,6 +13,8 @@ import {
   IconPause,
   IconReset,
   IconLock,
+  IconCoins,
+  IconBook,
   IconHistory,
   IconLogout,
 } from './icons.jsx';
@@ -106,6 +108,9 @@ export default function SettingsPanel({
   isAdmin,
   setResetConfirm,
   onOpenPasswordModal,
+  chipDisplayUnit = 'chips',
+  toggleChipDisplayUnit,
+  onOpenHandRankings,
   requestHandHistory,
   onReturnToLobby,
   performanceMode,
@@ -241,9 +246,22 @@ export default function SettingsPanel({
           />
         </div>
 
+        {/* Chip / BB Display Mode (GG Poker style) */}
+        {toggleChipDisplayUnit && (
+          <div className="px-4 py-3" style={sectionBorder}>
+            <div className="mb-2"><SectionHeader icon={IconCoins}>筹码显示单位</SectionHeader></div>
+            <ToggleRow
+              active={chipDisplayUnit === 'bb'}
+              onClick={toggleChipDisplayUnit}
+              label={chipDisplayUnit === 'bb' ? '按大盲倍数显示（BB）' : '按筹码数量显示'}
+              stateLabel={chipDisplayUnit === 'bb' ? 'BB' : '筹码'}
+            />
+          </div>
+        )}
+
         {/* Beginner Assist */}
-        <div className="px-4 py-3" style={sectionBorder}>
-          <div className="mb-2"><SectionHeader icon={IconGraduation}>新手胜率辅助</SectionHeader></div>
+        <div className="px-4 py-3 space-y-2.5" style={sectionBorder}>
+          <div className="mb-1"><SectionHeader icon={IconGraduation}>新手胜率辅助</SectionHeader></div>
           <label className="flex items-center gap-2.5 cursor-pointer select-none">
             <input
               type="checkbox"
@@ -255,6 +273,21 @@ export default function SettingsPanel({
               显示实时胜率与当前牌型提示
             </span>
           </label>
+          {onOpenHandRankings && (
+            <button
+              type="button"
+              data-testid="settings-rankings-btn"
+              onClick={() => { onOpenHandRankings(); setShowSettings(false); }}
+              className="w-full flex items-center justify-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all hover:brightness-125"
+              style={{
+                background: 'var(--accent-soft)',
+                color: 'var(--accent)',
+                border: '1px solid var(--panel-border)',
+              }}
+            >
+              <IconBook size={13} /> 查看牌型大小表（新手图鉴）
+            </button>
+          )}
         </div>
 
         {/* Game Control (Admin only) */}

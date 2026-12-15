@@ -190,3 +190,46 @@ test('BroadcastScheduler._pruneRemovedLobbies removes caches of deleted lobbies 
   assert.equal(scheduler.broadcastedAchievementKeys.has(`${activeId}-p1-hat_trick`), true);
   assert.equal(scheduler.broadcastedAchievementKeys.has('DEAD99-p2-hat_trick'), false);
 });
+
+import { formatStack } from '../../frontend/src/utils/i18n.js';
+import { Game } from '../game/Game.js';
+
+test('formatStack: formats chips and BB units accurately (integers, halves, large stacks)', () => {
+  assert.equal(formatStack(1000, { unit: 'chips', bigBlind: 20 }), '1,000');
+  assert.equal(formatStack(1000, { unit: 'bb', bigBlind: 20, compact: true }), '50BB');
+  assert.equal(formatStack(1000, { unit: 'bb', bigBlind: 20, compact: false }), '50 BB');
+  assert.equal(formatStack(30, { unit: 'bb', bigBlind: 20, compact: true }), '1.5BB');
+  assert.equal(formatStack(10, { unit: 'bb', bigBlind: 20, compact: true }), '0.5BB');
+  assert.equal(formatStack(250000, { unit: 'bb', bigBlind: 20, compact: true }), '12.5KBB');
+});
+
+test('Game.getState: exposes isAllInRunout=true and reveals active contenders only when runout is locked', () => {
+  const game = new Game();
+  const idA = game.addPlayer('Alice', false);
+  const idB = game.addPlayer('Bob', false);
+  const idC = game.addPlayer('Charlie', false);
+  const pA = game.players.find((p) => p.id === idA);
+  const pB = game.players.find((p) => p.id === idB);
+  const pC = game.players.find((p) => p.id === idC);
+
+  game.handInProgress = true;
+  game.waitingForAction = true;
+  game._allInResolving = false;
+  pA.holeCards = [c('A', '♠'), c('A', '♦')];
+  pB.holeCards = [c('K', '♥'), c('K', '♣')];
+  pC.holeCards = [c('7', '♠'), c('2', '♦')];
+  pC.folded = true;
+
+  // Before runout, B's cards remain masked for A
+  const normalState = game.getState(idA);
+  assert.equal(normalState.isAllInRunout, false);
+  assert.deepEqual(normalState.players.find((p) => p.id === idB).holeCards, [{ hidden: true }, { hidden: true }]);
+
+  // During locked All-in runout, non-folded contenders (A & B) are revealed; folded C remains hidden!
+  game.waitingForAction = false;
+  game._allInResolving = true;
+  const runoutState = game.getState(idA);
+  assert.equal(runoutState.isAllInRunout, true);
+  assert.deepEqual(runoutState.players.find((p) => p.id === idB).holeCards, [c('K', '♥'), c('K', '♣')]);
+  assert.deepEqual(runoutState.players.find((p) => p.id === idC).holeCards, [{ hidden: true }, { hidden: true }]);
+});

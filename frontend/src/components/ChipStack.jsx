@@ -1,10 +1,5 @@
 import React from 'react';
-
-function formatChips(amount) {
-  if (amount >= 1000000) return (amount / 1000000).toFixed(1).replace(/\.0$/, '') + 'M';
-  if (amount >= 1000) return (amount / 1000).toFixed(1).replace(/\.0$/, '') + 'K';
-  return amount.toString();
-}
+import { formatStack } from '../utils/i18n.js';
 
 /* Casino-style denomination tiers */
 const TIERS = [
@@ -23,8 +18,9 @@ export function chipTier(amount) {
   return TIERS.find(t => amount >= t.min) || TIERS[TIERS.length - 1];
 }
 
-export default function ChipStack({ amount, currentBet }) {
+export default function ChipStack({ amount, currentBet, displayUnit = 'chips', bigBlind = 20 }) {
   const tier = chipTier(amount || 0);
+  const fmt = (val) => formatStack(val, { unit: displayUnit, bigBlind, compact: true });
   return (
     <div
       className="chip-stack"
@@ -35,10 +31,10 @@ export default function ChipStack({ amount, currentBet }) {
         <span className="chips chips2"></span>
         <span className="chips chips3"></span>
         {currentBet > 0 && (
-          <span className="bet-badge">{formatChips(currentBet)}</span>
+          <span className="bet-badge">{fmt(currentBet)}</span>
         )}
       </div>
-      <span className="chip-amount-text">{formatChips(amount)}</span>
+      <span className="chip-amount-text">{fmt(amount)}</span>
     </div>
   );
 }

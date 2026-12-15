@@ -2,7 +2,7 @@ import React from 'react';
 import Card from './Card.jsx';
 import ChipStack from './ChipStack.jsx';
 import { SuitSpade } from './icons.jsx';
-import { formatChips, translateRoundName } from '../utils/i18n.js';
+import { formatStack, translateRoundName } from '../utils/i18n.js';
 
 export default function Table({
   tableRef,
@@ -10,7 +10,12 @@ export default function Table({
   newCardIndices,
   prevCommunityLengthRef,
   isMobilePortrait = false,
+  chipDisplayUnit = 'chips',
 }) {
+  const bigBlind = gameState?.bigBlind || 20;
+  const isAllInRunout = Boolean(gameState?.isAllInRunout);
+  const potLabel = formatStack(gameState.totalPot, { unit: chipDisplayUnit, bigBlind, compact: true });
+
   return (
     <div className="relative w-full h-full pointer-events-none">
       {/* Outer rail: vertical oval on mobile portrait, horizontal oval on desktop */}
@@ -18,8 +23,8 @@ export default function Table({
         ref={tableRef}
         className={
           isMobilePortrait
-            ? 'absolute left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-[999px] game-table'
-            : 'absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[60%] max-w-[760px] h-[52%] max-h-[390px] rounded-[50%] game-table'
+            ? `absolute left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-[999px] game-table ${isAllInRunout ? 'allin-table-pulse' : ''}`
+            : `absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[60%] max-w-[760px] h-[52%] max-h-[390px] rounded-[50%] game-table ${isAllInRunout ? 'allin-table-pulse' : ''}`
         }
         style={{
           ...(isMobilePortrait
@@ -35,8 +40,10 @@ export default function Table({
                 padding: '16px',
               }),
           background: 'var(--table-rim)',
-          boxShadow: '0 20px 60px rgba(0,0,0,0.6), 0 0 46px var(--accent-soft)',
-          border: '1px solid rgba(0,0,0,0.65)',
+          boxShadow: isAllInRunout
+            ? '0 20px 65px rgba(220, 38, 38, 0.45), 0 0 58px rgba(245, 158, 11, 0.35)'
+            : '0 20px 60px rgba(0,0,0,0.6), 0 0 46px var(--accent-soft)',
+          border: isAllInRunout ? '1.5px solid rgba(248, 113, 113, 0.7)' : '1px solid rgba(0,0,0,0.65)',
         }}
       >
         {/* Inner felt */}
@@ -73,6 +80,7 @@ export default function Table({
           >
             {isMobilePortrait ? (
               <div
+                data-testid="table-pot-pill"
                 className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold shadow-lg whitespace-nowrap"
                 style={{
                   background: 'var(--pot-bg)',
@@ -80,42 +88,52 @@ export default function Table({
                   color: 'var(--accent)',
                 }}
               >
-                <span>底池 {formatChips(gameState.totalPot)}</span>
+                <span>底池 {potLabel}</span>
                 <span className="opacity-40">|</span>
                 <span style={{ color: 'var(--text-primary)' }}>
                   {translateRoundName(gameState.currentRound)}
                 </span>
               </div>
             ) : (
-              <div className="pot-chip-stack flex flex-col items-center">
+              <div className="pot-chip-stack flex flex-col items-center" data-testid="table-pot-pill">
                 <span className="text-[11px] font-semibold tracking-wider mb-0.5 whitespace-nowrap" style={{ color: 'var(--accent)' }}>
-                  底池 · {translateRoundName(gameState.currentRound)}
+                  底池 {potLabel} · {translateRoundName(gameState.currentRound)}
                 </span>
-                <ChipStack amount={gameState.totalPot} />
+                <ChipStack amount={gameState.totalPot} displayUnit={chipDisplayUnit} bigBlind={bigBlind} />
               </div>
             )}
 
             <div
               data-testid="community-cards-box"
-              className="flex items-center justify-center gap-1 sm:gap-2.5 p-1.5 sm:p-3 rounded-2xl backdrop-blur-sm shadow-xl"
+              className={`flex items-center justify-center gap-1 sm:gap-2.5 p-1.5 sm:p-3 rounded-2xl backdrop-blur-sm shadow-xl ${isAllInRunout ? 'ring-1 ring-amber-400/50' : ''}`}
               style={{
                 background: 'var(--pot-bg)',
                 border: '1px solid var(--panel-border)',
               }}
             >
-              {gameState.communityCards.map((card, i) => (
-                <div
-                  key={i}
-                  className={newCardIndices.includes(i) ? 'card-reveal-spin' : ''}
-                  style={{
-                    animationDelay: newCardIndices.includes(i)
-                      ? `${(i - (prevCommunityLengthRef.current - newCardIndices.length)) * 0.15}s`
-                      : '0s',
-                  }}
-                >
-                  <Card rank={card.rank} suit={card.suit} isCommunity={true} />
-                </div>
-              ))}
+              {gameState.communityCards.map((card, i) => {
+                const isNew = newCardIndices.includes(i);
+                const isDramaticStreet = isAllInRunout && isNew && i >= 3;
+                return (
+                  <div
+                    key={i}
+                    className={
+                      isDramaticStreet
+                        ? 'card-allin-drama'
+                        : isNew
+                        ? 'card-reveal-spin'
+                        : ''
+                    }
+                    style={{
+                      animationDelay: isNew && !isDramaticStreet
+                        ? `${(i - (prevCommunityLengthRef.current - newCardIndices.length)) * 0.15}s`
+                        : '0s',
+                    }}
+                  >
+                    <Card rank={card.rank} suit={card.suit} isCommunity={true} />
+                  </div>
+                );
+              })}
               {gameState.communityCards.length === 0 && (
                 <div className="text-xs tracking-[0.2em] py-2.5 px-3 whitespace-nowrap" style={{ color: 'var(--text-muted)' }}>
                   等待发牌

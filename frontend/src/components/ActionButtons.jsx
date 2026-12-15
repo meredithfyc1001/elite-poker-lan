@@ -1,11 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { IconX, IconCheck, IconArrowUp, IconZap, IconEye, getSuitIcon } from './icons.jsx';
-
-function formatAmount(value) {
-  if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(1).replace(/\.0$/, '')}M`;
-  if (value >= 10_000) return `${(value / 1_000).toFixed(1).replace(/\.0$/, '')}K`;
-  return String(value);
-}
+import { formatStack } from '../utils/i18n.js';
 
 function MiniCardBadge({ card }) {
   if (!card || card.hidden || !card.rank) return null;
@@ -35,6 +30,8 @@ export default function ActionButtons({
   onAllIn,
   toCall,
   minRaise,
+  bigBlind = 20,
+  chipDisplayUnit = 'chips',
   playerChips,
   currentPot,
   holeCards = [],
@@ -46,6 +43,8 @@ export default function ActionButtons({
   const minRaiseAmount = toCall + effectiveMinRaise;
   const [raiseAmountStr, setRaiseAmountStr] = useState(String(minRaiseAmount));
   const [raiseOpen, setRaiseOpen] = useState(false);
+
+  const fmtAmount = (value) => formatStack(value, { unit: chipDisplayUnit, bigBlind, compact: true });
 
   useEffect(() => {
     setRaiseOpen(false);
@@ -139,12 +138,15 @@ export default function ActionButtons({
                 ))}
               </div>
               <span className="text-[11px] font-mono font-bold truncate" style={{ color: '#5fd08a' }}>
-                余 {formatAmount(playerChips)}
+                余 {fmtAmount(playerChips)}
               </span>
             </div>
 
             {/* Desktop label */}
-            <span className="hidden sm:inline raise-panel-label">{isBet ? '下注金额' : '加注投入'}</span>
+            <span className="hidden sm:inline raise-panel-label">
+              {isBet ? '下注金额' : '加注投入'}
+              {chipDisplayUnit === 'bb' ? `（${fmtAmount(parsedVal)}）` : ''}
+            </span>
 
             <div className="flex items-center gap-1.5 shrink-0">
               <input
@@ -200,8 +202,8 @@ export default function ActionButtons({
             <IconCheck size={14} />
             <span>
               {isSelectedAllIn
-                ? `确认全下 (All-in) ${formatAmount(playerChips)}`
-                : `确认${isBet ? '下注' : '加注'} ${formatAmount(parsedVal)}`}
+                ? `确认全下 (All-in) ${fmtAmount(playerChips)}`
+                : `确认${isBet ? '下注' : '加注'} ${fmtAmount(parsedVal)}`}
             </span>
           </button>
         </div>
@@ -237,7 +239,7 @@ export default function ActionButtons({
           >
             <IconCheck size={14} />
             <span>跟注</span>
-            <span className="action-amount">{formatAmount(effectiveCall)}</span>
+            <span className="action-amount">{fmtAmount(effectiveCall)}</span>
           </button>
         )}
 
@@ -259,7 +261,7 @@ export default function ActionButtons({
             >
               <IconZap size={14} />
               <span>全下</span>
-              <span className="action-amount">{formatAmount(playerChips)}</span>
+              <span className="action-amount">{fmtAmount(playerChips)}</span>
             </button>
           )
         )}
@@ -273,7 +275,7 @@ export default function ActionButtons({
           >
             <IconZap size={14} />
             <span>全下 (All-in)</span>
-            <span className="action-amount">{formatAmount(playerChips)}</span>
+            <span className="action-amount">{fmtAmount(playerChips)}</span>
           </button>
         )}
       </div>

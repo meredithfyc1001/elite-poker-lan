@@ -108,3 +108,16 @@ export function turnNotifySound() {
   tone({ type: 'sine', freq: 587.33, duration: 0.11, volume: 0.11 });
   tone({ type: 'sine', freq: 880, duration: 0.14, volume: 0.12, start: 0.09 });
 }
+
+export function allInHeartbeatSound() {
+  // Deep lub-dub heartbeat drum for All-In showdown runout
+  tone({ type: 'sine', freq: 92, endFreq: 48, duration: 0.16, volume: 0.24, start: 0 });
+  tone({ type: 'sine', freq: 78, endFreq: 42, duration: 0.14, volume: 0.18, start: 0.22 });
+}
+
+export function dramaticCardRevealSound() {
+  // Crisp dramatic card snap + resonant low impact for Turn/River during All-In
+  noiseBurst({ duration: 0.12, volume: 0.18, filterFreq: 2600, start: 0 });
+  tone({ type: 'triangle', freq: 220, endFreq: 110, duration: 0.28, volume: 0.16, start: 0.03 });
+  tone({ type: 'sine', freq: 660, duration: 0.18, volume: 0.08, start: 0.06 });
+}

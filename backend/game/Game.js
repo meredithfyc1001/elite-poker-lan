@@ -449,9 +449,13 @@ export class Game {
       };
     }
 
+    const isAllInRunout = Boolean(this._allInResolving && this.handInProgress && !this.waitingForAction);
+
     return {
       players: this.players.map(p => {
-        const canSeeCards = (viewerPlayerId !== null && p.id === viewerPlayerId) || p.revealed === true;
+        const revealedByRunout = isAllInRunout && !p.folded && !p.isSpectator;
+        const effectiveRevealed = Boolean(p.revealed || revealedByRunout);
+        const canSeeCards = (viewerPlayerId !== null && p.id === viewerPlayerId) || effectiveRevealed;
         const maskedHoleCards = Array.isArray(p.holeCards) && p.holeCards.length > 0
           ? (canSeeCards ? p.holeCards : p.holeCards.map(() => ({ hidden: true })))
           : [];
@@ -468,7 +472,7 @@ export class Game {
           isSpectator: p.isSpectator,
           disconnected: Boolean(p.disconnected),
           lastAction: p.lastAction,
-          revealed: p.revealed,
+          revealed: effectiveRevealed,
           stats: {
             ...p.stats,
             winRate: p.stats.handsPlayed > 0 ? Math.round((p.stats.potsWon / p.stats.handsPlayed) * 100) : 0
@@ -486,6 +490,7 @@ export class Game {
       sideBetResults: this.sideBetResults,
       handInProgress: this.handInProgress,
       firstHandStarted: this.firstHandStarted,
+      isAllInRunout,
       paused: this.paused,
       startingChips: this.startingChips,
       smallBlind: this.smallBlind,

@@ -10,7 +10,7 @@ import {
   IconChevronDown,
   IconChevronUp,
 } from './icons.jsx';
-import { formatChips, translateHandName, translateRoundName } from '../utils/i18n.js';
+import { formatStack, translateHandName, translateRoundName } from '../utils/i18n.js';
 
 function StatRow({ icon: Icon, label, value }) {
   return (
@@ -23,11 +23,19 @@ function StatRow({ icon: Icon, label, value }) {
   );
 }
 
-export default function Leaderboard({ players, currentRound, mobileOpen = false, onMobileClose = null }) {
+export default function Leaderboard({
+  players,
+  currentRound,
+  mobileOpen = false,
+  onMobileClose = null,
+  chipDisplayUnit = 'chips',
+  bigBlind = 20,
+}) {
   const [isMinimized, setIsMinimized] = useState(true);
   const [expandedPlayer, setExpandedPlayer] = useState(null);
   const activePlayers = players.filter(p => !p.isSpectator);
   const sorted = [...activePlayers].sort((a, b) => (b.score || 0) - (a.score || 0) || b.chips - a.chips);
+  const fmtStack = (amt) => formatStack(amt, { unit: chipDisplayUnit, bigBlind, compact: true });
 
   const togglePlayer = (id) => {
     setExpandedPlayer(prev => prev === id ? null : id);
@@ -55,7 +63,7 @@ export default function Leaderboard({ players, currentRound, mobileOpen = false,
                   <IconMedal size={12} /> {p.score || 0}
                 </span>
                 <span className="flex items-center gap-1 font-mono" style={{ color: '#5fd08a' }}>
-                  <IconCoins size={12} /> {formatChips(p.chips)}
+                  <IconCoins size={12} /> {fmtStack(p.chips)}
                 </span>
               </div>
             </div>
@@ -67,7 +75,7 @@ export default function Leaderboard({ players, currentRound, mobileOpen = false,
                 <StatRow icon={IconCards} label="参与手数" value={p.stats.handsPlayed} />
                 <StatRow icon={IconTrophy} label="赢池次数" value={p.stats.potsWon} />
                 <StatRow icon={IconX} label="负局" value={p.stats.losses} />
-                <StatRow icon={IconCoins} label="最大底池" value={formatChips(p.stats.biggestPot)} />
+                <StatRow icon={IconCoins} label="最大底池" value={fmtStack(p.stats.biggestPot)} />
                 <StatRow icon={IconSparkles} label="最佳牌型" value={p.stats.bestHand ? translateHandName(p.stats.bestHand) : '暂无'} />
                 {p.stats.handsPlayed > 0 && (
                   <StatRow

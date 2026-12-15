@@ -1,5 +1,11 @@
 import { useState, useEffect, useRef } from 'react';
-import { cardDeal, winnerFanfare, allInSound } from './useSound';
+import {
+  cardDeal,
+  winnerFanfare,
+  allInSound,
+  allInHeartbeatSound,
+  dramaticCardRevealSound,
+} from './useSound';
 import { CARD_REVEAL_TIMEOUT } from '../constants.js';
 
 export function useGameStateSync(ws, soundEnabledRef) {
@@ -10,6 +16,7 @@ export function useGameStateSync(ws, soundEnabledRef) {
   const [isPaused, setIsPaused] = useState(false);
 
   const prevCommunityLengthRef = useRef(0);
+  const prevAllInRunoutRef = useRef(false);
   const lastWinnerRef = useRef(null);
   const cardRevealTimerRef = useRef(null);
   const winnerTimerRef = useRef(null);
@@ -32,18 +39,28 @@ export function useGameStateSync(ws, soundEnabledRef) {
         return;
       }
       if (data.type === 'gameState') {
+        const isAllInRunout = Boolean(data.state.isAllInRunout && data.state.handInProgress && !data.state.winner);
+        if (isAllInRunout && !prevAllInRunoutRef.current) {
+          if (soundEnabledRef.current) allInHeartbeatSound();
+        }
+        prevAllInRunoutRef.current = isAllInRunout;
+
         const newCommLength = data.state.communityCards?.length || 0;
         const oldLength = prevCommunityLengthRef.current;
         if (newCommLength > oldLength) {
           const newIndices = [];
           for (let i = oldLength; i < newCommLength; i++) newIndices.push(i);
           setNewCardIndices(newIndices);
-          if (soundEnabledRef.current) cardDeal();
+          const isDramaticStreet = isAllInRunout && newCommLength >= 4;
+          if (soundEnabledRef.current) {
+            if (isDramaticStreet) dramaticCardRevealSound();
+            else cardDeal();
+          }
           if (cardRevealTimerRef.current) clearTimeout(cardRevealTimerRef.current);
           cardRevealTimerRef.current = setTimeout(() => {
             setNewCardIndices([]);
             cardRevealTimerRef.current = null;
-          }, CARD_REVEAL_TIMEOUT);
+          }, isDramaticStreet ? 1050 : CARD_REVEAL_TIMEOUT);
         }
         prevCommunityLengthRef.current = newCommLength;
 
