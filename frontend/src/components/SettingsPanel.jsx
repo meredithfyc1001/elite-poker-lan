@@ -101,6 +101,8 @@ export default function SettingsPanel({
   toggleSeatView,
   soundEnabled,
   setSoundEnabled,
+  beginnerGuideEnabled = false,
+  onToggleBeginnerGuide,
   showHandInfo,
   onToggleBeginner,
   isPaused,
@@ -261,10 +263,31 @@ export default function SettingsPanel({
 
         {/* Beginner Assist */}
         <div className="px-4 py-3 space-y-2.5" style={sectionBorder}>
-          <div className="mb-1"><SectionHeader icon={IconGraduation}>新手胜率辅助</SectionHeader></div>
+          <div className="mb-1"><SectionHeader icon={IconGraduation}>新手辅助与规则</SectionHeader></div>
+          {onToggleBeginnerGuide && (
+            <button
+              type="button"
+              data-testid="settings-beginner-guide-toggle"
+              onClick={() => onToggleBeginnerGuide(!beginnerGuideEnabled)}
+              className="w-full flex items-center justify-between gap-2 px-3.5 py-2 rounded-lg transition-all hover:brightness-125"
+              style={{
+                background: beginnerGuideEnabled ? 'var(--accent-soft)' : 'rgba(255,255,255,0.04)',
+                border: `1px solid ${beginnerGuideEnabled ? 'var(--accent)' : 'var(--panel-border)'}`,
+                color: beginnerGuideEnabled ? 'var(--accent)' : 'var(--text-muted)',
+              }}
+            >
+              <span className="text-xs sm:text-sm font-medium text-left">
+                {beginnerGuideEnabled ? '局内新手引导已开启' : '局内新手引导已关闭'}
+              </span>
+              <span className="text-xs font-bold shrink-0 whitespace-nowrap">
+                {beginnerGuideEnabled ? '开启' : '关闭'}
+              </span>
+            </button>
+          )}
           <label className="flex items-center gap-2.5 cursor-pointer select-none">
             <input
               type="checkbox"
+              data-testid="settings-hand-info-toggle"
               checked={showHandInfo}
               onChange={(e) => onToggleBeginner(e.target.checked)}
               className="w-4 h-4 accent-yellow-500"
@@ -277,7 +300,7 @@ export default function SettingsPanel({
             <button
               type="button"
               data-testid="settings-rankings-btn"
-              onClick={() => { onOpenHandRankings(); setShowSettings(false); }}
+              onClick={() => { onOpenHandRankings('rules'); setShowSettings(false); }}
               className="w-full flex items-center justify-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all hover:brightness-125"
               style={{
                 background: 'var(--accent-soft)',
@@ -285,7 +308,7 @@ export default function SettingsPanel({
                 border: '1px solid var(--panel-border)',
               }}
             >
-              <IconBook size={13} /> 查看牌型大小表（新手图鉴）
+              <IconBook size={13} /> 查看新手规则与牌型表
             </button>
           )}
         </div>

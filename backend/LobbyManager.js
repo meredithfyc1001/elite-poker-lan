@@ -52,6 +52,7 @@ export class LobbyManager {
         smallBlind: parseInt(settings.smallBlind, 10) || DEFAULT_SMALL_BLIND,
         bigBlind: parseInt(settings.bigBlind, 10) || DEFAULT_BIG_BLIND,
         mode: settings.mode || 'tournament',
+        beginnerMode: Boolean(settings.beginnerMode),
       },
       players: new Map(),
       waitingList: [],
@@ -63,6 +64,7 @@ export class LobbyManager {
     lobby.game.startingChips = lobby.settings.startingChips;
     lobby.game.maxPlayers = lobby.settings.maxPlayers;
     lobby.game.mode = lobby.settings.mode;
+    lobby.game.beginnerMode = lobby.settings.beginnerMode;
     lobby.game.adminId = adminId;
     lobby.game.lobbyName = lobby.settings.name;
     this.lobbies.set(lobbyId, lobby);
@@ -96,6 +98,7 @@ export class LobbyManager {
         maxPlayers: lobby.settings.maxPlayers || DEFAULT_MAX_PLAYERS,
         hasPassword: !!lobby.settings.password,
         mode: lobby.settings.mode,
+        beginnerMode: Boolean(lobby.settings.beginnerMode),
         topScore: this.getTopScore(lobby),
         waitingCount: lobby.waitingList.length,
         smallBlind: lobby.settings.smallBlind,

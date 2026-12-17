@@ -39,6 +39,7 @@ export class Game {
     this._revealInProgress = false;
     this.startingChips = DEFAULT_STARTING_CHIPS;
     this.mode = 'tournament';
+    this.beginnerMode = false;
     this.onStateChange = null;
     this.adminId = null;
   }
@@ -498,6 +499,7 @@ export class Game {
       minRaise: this.minRaise,
       maxPlayers: this.maxPlayers || 6,
       lobbyName: this.lobbyName || '',
+      beginnerMode: Boolean(this.beginnerMode),
       adminId: this.adminId,
     };
   }

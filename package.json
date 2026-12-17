@@ -15,6 +15,6 @@
     "build": "node scripts/start-lan.js --build-only",
     "dev:backend": "npm --prefix backend run dev",
     "dev:frontend": "npm --prefix frontend run dev",
-    "test": "node --test backend/tests/lanDetector.test.js backend/tests/gameSecurityAndShowdown.test.js backend/tests/equityAndAdminControls.test.js"
+    "test": "node --test backend/tests/lanDetector.test.js backend/tests/gameSecurityAndShowdown.test.js backend/tests/equityAndAdminControls.test.js backend/tests/beginnerGuide.test.js"
   }
 }

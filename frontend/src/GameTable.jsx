@@ -11,6 +11,7 @@ import QrInviteModal from './components/QrInviteModal.jsx';
 import DialogModal from './components/DialogModal.jsx';
 import HandRankingsModal from './components/HandRankingsModal.jsx';
 import AllInShowdownOverlay from './components/AllInShowdownOverlay.jsx';
+import BeginnerTips from './components/BeginnerTips.jsx';
 import GameContext from './context/GameContext';
 import {
   IconChat,
@@ -21,6 +22,7 @@ import {
   IconTrophy,
   IconHome,
   IconBook,
+  IconGraduation,
 } from './components/icons.jsx';
 import { usePlayerPositions } from './hooks/usePlayerPositions';
 import { useGameActions } from './hooks/useGameActions';
@@ -30,6 +32,12 @@ import { useChatSync } from './hooks/useChatSync';
 import { useHandHistorySync } from './hooks/useHandHistorySync';
 import { chipLandSound, turnNotifySound } from './hooks/useSound';
 import { translateRoundName } from './utils/i18n.js';
+import {
+  getBeginnerGuidance,
+  loadSavedBeginnerPreference,
+  saveBeginnerPreference,
+  resolveInitialBeginnerGuide,
+} from './utils/beginnerGuide.js';
 import {
   MIN_RAISE,
   TIMER_COLOR_BREAKPOINTS,
@@ -63,9 +71,16 @@ export default function GameTable({
   onLeaveLobby,
 }) {
   const [showHandInfo, setShowHandInfo] = useState(false);
+  const [beginnerGuideEnabled, setBeginnerGuideEnabled] = useState(() =>
+    resolveInitialBeginnerGuide({
+      roomBeginnerMode: false,
+      savedPreference: loadSavedBeginnerPreference(),
+    })
+  );
   const [showSettings, setShowSettings] = useState(false);
   const [showQrModal, setShowQrModal] = useState(false);
   const [showHandRankings, setShowHandRankings] = useState(false);
+  const [guideModalTab, setGuideModalTab] = useState('rankings');
   const [showMobileLeaderboard, setShowMobileLeaderboard] = useState(false);
   const [resetConfirm, setResetConfirm] = useState(false);
   const [kickTarget, setKickTarget] = useState(null);
@@ -109,6 +124,8 @@ export default function GameTable({
   const performanceModeRef = useRef(performanceMode);
   const winLandCountRef = useRef(0);
   const nextChipIdRef = useRef(0);
+  const userOverrodeGuideRef = useRef(false);
+  const roomGuideSyncedRef = useRef(null);
 
   useEffect(() => {
     soundEnabledRef.current = soundEnabled;
@@ -430,6 +447,37 @@ export default function GameTable({
     if (checked) sendWs({ type: 'toggleBeginner' });
   };
 
+  const onToggleBeginnerGuide = useCallback((nextEnabled) => {
+    const enabled = Boolean(nextEnabled);
+    userOverrodeGuideRef.current = true;
+    saveBeginnerPreference(enabled);
+    setBeginnerGuideEnabled(enabled);
+  }, []);
+
+  const openGuideModal = useCallback((tab = 'rankings') => {
+    setGuideModalTab(tab || 'rankings');
+    setShowHandRankings(true);
+  }, []);
+
+  useEffect(() => {
+    userOverrodeGuideRef.current = false;
+    roomGuideSyncedRef.current = null;
+  }, [lobbyId]);
+
+  useEffect(() => {
+    if (!gameState || typeof gameState.beginnerMode !== 'boolean') return;
+    if (roomGuideSyncedRef.current === lobbyId) return;
+    roomGuideSyncedRef.current = lobbyId;
+    if (!userOverrodeGuideRef.current) {
+      setBeginnerGuideEnabled(
+        resolveInitialBeginnerGuide({
+          roomBeginnerMode: gameState.beginnerMode,
+          savedPreference: loadSavedBeginnerPreference(),
+        })
+      );
+    }
+  }, [gameState, lobbyId]);
+
   const handleCardBackChange = (backId) => {
     setCardBack(backId);
     localStorage.setItem('pokerCardBack', backId);
@@ -535,6 +583,38 @@ export default function GameTable({
   );
   const activeMyTurn = myTurn && !isPaused;
 
+  const toCall =
+    myTurn && currentPlayer
+      ? gameState.currentBet - (currentPlayer.currentBet || 0)
+      : 0;
+
+  const beginnerGuidance = useMemo(() => {
+    if (!beginnerGuideEnabled || !gameState) return null;
+    return getBeginnerGuidance({
+      gameState,
+      currentPlayer,
+      myTurn: activeMyTurn,
+      isPaused,
+      toCall,
+      isSB: blindIds.sbId === playerId,
+      isBB: blindIds.bbId === playerId,
+      isDealer: gameState.dealerIndex === playerId,
+      bigBlind: gameState.bigBlind || 20,
+      chipDisplayUnit,
+    });
+  }, [
+    beginnerGuideEnabled,
+    gameState,
+    currentPlayer,
+    activeMyTurn,
+    isPaused,
+    toCall,
+    blindIds.sbId,
+    blindIds.bbId,
+    playerId,
+    chipDisplayUnit,
+  ]);
+
   // Notify player with gentle chime, subtle mobile haptic pulse, and tab title when turn arrives
   useEffect(() => {
     if (activeMyTurn && !prevMyTurnRef.current) {
@@ -580,10 +660,6 @@ export default function GameTable({
       </GameContext.Provider>
     );
 
-  const toCall =
-    myTurn && currentPlayer
-      ? gameState.currentBet - (currentPlayer.currentBet || 0)
-      : 0;
   const canReveal =
     !gameState.handInProgress &&
     gameState.winner &&
@@ -691,10 +767,10 @@ export default function GameTable({
 
             <button
               type="button"
-              onClick={() => setShowHandRankings(true)}
+              onClick={() => openGuideModal('rankings')}
               data-testid="toolbar-rankings-btn"
               className="h-7 w-7 sm:h-8 sm:w-auto sm:px-2.5 rounded-lg flex items-center justify-center gap-1 text-xs font-medium transition-all hover:brightness-125 whitespace-nowrap"
-              title="牌型大小表（新手图鉴）"
+              title="新手规则与牌型表"
               style={{
                 background: showHandRankings ? 'var(--accent-soft)' : 'rgba(255,255,255,0.05)',
                 border: `1px solid ${showHandRankings ? 'var(--accent)' : 'var(--panel-border)'}`,
@@ -702,7 +778,7 @@ export default function GameTable({
               }}
             >
               <IconBook size={13} />
-              <span className="hidden sm:inline">牌型</span>
+              <span className="hidden sm:inline">规则/牌型</span>
             </button>
 
             <button
@@ -788,6 +864,8 @@ export default function GameTable({
                 toggleSeatView={toggleSeatView}
                 soundEnabled={soundEnabled}
                 setSoundEnabled={setSoundEnabled}
+                beginnerGuideEnabled={beginnerGuideEnabled}
+                onToggleBeginnerGuide={onToggleBeginnerGuide}
                 showHandInfo={showHandInfo}
                 onToggleBeginner={onToggleBeginner}
                 isPaused={isPaused}
@@ -797,7 +875,7 @@ export default function GameTable({
                 onOpenPasswordModal={() => setShowPasswordModal(true)}
                 chipDisplayUnit={chipDisplayUnit}
                 toggleChipDisplayUnit={toggleChipDisplayUnit}
-                onOpenHandRankings={() => setShowHandRankings(true)}
+                onOpenHandRankings={openGuideModal}
                 requestHandHistory={requestHandHistory}
                 onReturnToLobby={onReturnToLobby}
                 performanceMode={performanceMode}
@@ -842,23 +920,55 @@ export default function GameTable({
             )}
           </button>
 
-          {/* Ready / Cancel Ready button before first hand */}
+          {/* Ready / Cancel Ready button + Pre-game optional Beginner Guide toggle before first hand */}
           {!gameState.firstHandStarted &&
             !gameState.handInProgress &&
             currentPlayer &&
             !currentPlayer.isSpectator && (
               <div
-                className="fixed bottom-3 left-3 right-3 sm:left-auto sm:right-4 sm:bottom-4 z-50 backdrop-blur-md rounded-2xl p-2 shadow-xl"
+                data-testid="pregame-ready-dock"
+                className="fixed bottom-2 left-3 right-3 sm:left-auto sm:right-4 sm:bottom-4 z-50 backdrop-blur-md rounded-2xl p-1.5 sm:p-2 shadow-xl flex items-center gap-1.5 sm:gap-2"
                 style={{
                   background: 'var(--panel-bg)',
                   border: '1px solid var(--panel-border)',
-                  paddingBottom: 'max(8px, env(safe-area-inset-bottom))',
+                  paddingBottom: 'max(6px, env(safe-area-inset-bottom))',
                 }}
               >
                 <button
                   type="button"
+                  data-testid="pregame-beginner-toggle"
+                  onClick={() => onToggleBeginnerGuide(!beginnerGuideEnabled)}
+                  title="开局前可选开启新手引导，牌局中随时可关闭"
+                  className="h-[40px] sm:h-[46px] px-2.5 sm:px-3 rounded-xl flex items-center gap-1 text-[11px] sm:text-xs font-bold shrink-0 whitespace-nowrap transition-all hover:brightness-125"
+                  style={{
+                    background: beginnerGuideEnabled ? 'var(--accent-soft)' : 'rgba(255,255,255,0.06)',
+                    border: `1px solid ${beginnerGuideEnabled ? 'var(--accent)' : 'var(--panel-border)'}`,
+                    color: beginnerGuideEnabled ? 'var(--accent)' : 'var(--text-muted)',
+                  }}
+                >
+                  <IconGraduation size={13} />
+                  <span className="sm:hidden">引导:{beginnerGuideEnabled ? '开' : '关'}</span>
+                  <span className="hidden sm:inline">新手引导：{beginnerGuideEnabled ? '开' : '关'}</span>
+                </button>
+                <button
+                  type="button"
+                  data-testid="pregame-rules-btn"
+                  onClick={() => openGuideModal('rules')}
+                  title="查看德州扑克新手规则"
+                  className="h-[40px] sm:h-[46px] px-2.5 sm:px-3 rounded-xl flex items-center gap-1 text-[11px] sm:text-xs font-semibold shrink-0 whitespace-nowrap transition-all hover:brightness-125"
+                  style={{
+                    background: 'rgba(255,255,255,0.06)',
+                    border: '1px solid var(--panel-border)',
+                    color: 'var(--text-primary)',
+                  }}
+                >
+                  <IconBook size={13} />
+                  <span>规则</span>
+                </button>
+                <button
+                  type="button"
                   onClick={toggleReady}
-                  className={`action-btn w-full sm:w-auto ${currentPlayer.ready ? 'action-btn--fold' : 'action-btn--call'}`}
+                  className={`action-btn flex-1 sm:flex-none !h-[40px] sm:!h-[46px] ${currentPlayer.ready ? 'action-btn--fold' : 'action-btn--call'}`}
                 >
                   <IconCheck size={14} />
                   {currentPlayer.ready ? '取消准备' : '准备就绪'}
@@ -951,6 +1061,17 @@ export default function GameTable({
             />
           )}
 
+          {/* Optional Beginner Guide HUD (togglable pre-game & closable anytime mid-game) */}
+          {beginnerGuideEnabled && (
+            <BeginnerTips
+              guidance={beginnerGuidance}
+              isMobilePortrait={isMobilePortrait}
+              isAllInRunout={Boolean(gameState.isAllInRunout && gameState.handInProgress && !gameState.winner)}
+              onClose={() => onToggleBeginnerGuide(false)}
+              onOpenRules={() => openGuideModal('rules')}
+            />
+          )}
+
           {/* GG Poker-style All-In Runout Drama & Live Equity HUD */}
           <AllInShowdownOverlay
             gameState={gameState}
@@ -995,6 +1116,7 @@ export default function GameTable({
             holeCards={currentPlayer?.holeCards || []}
             communityCards={gameState?.communityCards || []}
             isActiveHand={Boolean(gameState?.handInProgress && currentPlayer && !currentPlayer.folded && !currentPlayer.isSpectator)}
+            initialTab={guideModalTab}
           />
 
           <DialogModal

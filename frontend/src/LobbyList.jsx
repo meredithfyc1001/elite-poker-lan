@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import CreateLobbyModal from './CreateLobbyModal.jsx';
 import QrInviteModal from './components/QrInviteModal.jsx';
 import DialogModal from './components/DialogModal.jsx';
+import HandRankingsModal from './components/HandRankingsModal.jsx';
 import {
   IconUsers,
   IconCards,
@@ -11,15 +12,25 @@ import {
   IconPlus,
   IconLogout,
   IconQrCode,
+  IconBook,
+  IconGraduation,
   SuitSpade,
 } from './components/icons.jsx';
 import { formatChips, translateRoundName, translateModeName } from './utils/i18n.js';
+import {
+  loadSavedBeginnerPreference,
+  saveBeginnerPreference,
+} from './utils/beginnerGuide.js';
 
 export default function LobbyList({ ws, playerName, onCreateLobby, onJoinLobby, onLogout }) {
   const [lobbies, setLobbies] = useState([]);
   const [onlinePlayers, setOnlinePlayers] = useState([]);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showQrModal, setShowQrModal] = useState(false);
+  const [showRulesModal, setShowRulesModal] = useState(false);
+  const [beginnerPrefOn, setBeginnerPrefOn] = useState(
+    () => loadSavedBeginnerPreference() === 'on'
+  );
   const [passwordTarget, setPasswordTarget] = useState(null);
   const [roomCodeInput, setRoomCodeInput] = useState('');
   const [chatMessages, setChatMessages] = useState([]);
@@ -70,7 +81,19 @@ export default function LobbyList({ ws, playerName, onCreateLobby, onJoinLobby, 
     };
   }, [ws]);
 
+  const handleToggleBeginnerPref = () => {
+    setBeginnerPrefOn((prev) => {
+      const next = !prev;
+      saveBeginnerPreference(next);
+      return next;
+    });
+  };
+
   const handleCreate = (settings) => {
+    if (settings?.beginnerMode) {
+      saveBeginnerPreference(true);
+      setBeginnerPrefOn(true);
+    }
     onCreateLobby(settings);
     setShowCreateModal(false);
   };
@@ -138,6 +161,33 @@ export default function LobbyList({ ws, playerName, onCreateLobby, onJoinLobby, 
             >
               <span style={{ color: 'var(--text-primary)' }} className="font-semibold">{playerName}</span>
             </span>
+            <button
+              type="button"
+              data-testid="lobby-rules-btn"
+              onClick={() => setShowRulesModal(true)}
+              className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all hover:brightness-125 whitespace-nowrap"
+              style={{
+                background: 'rgba(255,255,255,0.06)',
+                color: 'var(--text-primary)',
+                border: '1px solid var(--panel-border)',
+              }}
+            >
+              <IconBook size={15} /> 新手规则
+            </button>
+            <button
+              type="button"
+              data-testid="lobby-beginner-toggle"
+              onClick={handleToggleBeginnerPref}
+              className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all hover:brightness-125 whitespace-nowrap"
+              title="开局前可开启新手引导，牌局中随时关闭"
+              style={{
+                background: beginnerPrefOn ? 'var(--accent-soft)' : 'rgba(255,255,255,0.05)',
+                color: beginnerPrefOn ? 'var(--accent)' : 'var(--text-muted)',
+                border: `1px solid ${beginnerPrefOn ? 'var(--accent)' : 'var(--panel-border)'}`,
+              }}
+            >
+              <IconGraduation size={15} /> 新手引导：{beginnerPrefOn ? '开' : '关'}
+            </button>
             <button
               onClick={() => setShowQrModal(true)}
               className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all hover:brightness-125 whitespace-nowrap"
@@ -283,12 +333,27 @@ export default function LobbyList({ ws, playerName, onCreateLobby, onJoinLobby, 
 
               <div className="flex justify-between items-center text-xs mb-2" style={{ color: 'var(--text-muted)' }}>
                 <span>{lobby.waitingCount > 0 ? <span style={{ color: 'var(--accent)' }}>候补：{lobby.waitingCount}</span> : '点击进入牌桌'}</span>
-                <span
-                  className="text-[11px] px-2 py-0.5 rounded-full whitespace-nowrap"
-                  style={{ background: 'var(--accent-soft)', color: 'var(--accent)', border: '1px solid var(--panel-border)' }}
-                >
-                  {translateModeName(lobby.mode)}
-                </span>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  {lobby.beginnerMode && (
+                    <span
+                      data-testid="lobby-beginner-badge"
+                      className="text-[10px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap"
+                      style={{
+                        background: 'rgba(34, 197, 94, 0.16)',
+                        color: '#86efac',
+                        border: '1px solid rgba(74, 222, 128, 0.35)',
+                      }}
+                    >
+                      新手友好
+                    </span>
+                  )}
+                  <span
+                    className="text-[11px] px-2 py-0.5 rounded-full whitespace-nowrap"
+                    style={{ background: 'var(--accent-soft)', color: 'var(--accent)', border: '1px solid var(--panel-border)' }}
+                  >
+                    {translateModeName(lobby.mode)}
+                  </span>
+                </div>
               </div>
 
               {lobby.topScore && lobby.topScore.name && (
@@ -380,6 +445,12 @@ export default function LobbyList({ ws, playerName, onCreateLobby, onJoinLobby, 
       <QrInviteModal
         isOpen={showQrModal}
         onClose={() => setShowQrModal(false)}
+      />
+
+      <HandRankingsModal
+        isOpen={showRulesModal}
+        onClose={() => setShowRulesModal(false)}
+        initialTab="rules"
       />
 
       <DialogModal

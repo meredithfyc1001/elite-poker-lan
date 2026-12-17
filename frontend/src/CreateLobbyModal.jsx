@@ -6,7 +6,7 @@ import {
   DEFAULT_STARTING_CHIPS,
   MAX_STARTING_CHIPS,
 } from './constants.js';
-import { IconX } from './components/icons.jsx';
+import { IconX, IconGraduation } from './components/icons.jsx';
 
 const inputStyle = {
   background: 'rgba(255,255,255,0.05)',
@@ -25,6 +25,7 @@ export default function CreateLobbyModal({ onClose, onCreate }) {
   const [smallBlind, setSmallBlind] = useState(DEFAULT_SMALL_BLIND);
   const [bigBlind, setBigBlind] = useState(DEFAULT_BIG_BLIND);
   const [mode, setMode] = useState('tournament');
+  const [beginnerMode, setBeginnerMode] = useState(false);
 
   const handleStartingChipsChange = (e) => {
     let val = parseInt(e.target.value, 10) || DEFAULT_STARTING_CHIPS;
@@ -48,6 +49,7 @@ export default function CreateLobbyModal({ onClose, onCreate }) {
       smallBlind,
       bigBlind,
       mode,
+      beginnerMode,
     });
   };
 
@@ -190,6 +192,30 @@ export default function CreateLobbyModal({ onClose, onCreate }) {
               />
             </div>
           </div>
+          <label
+            className="flex items-start gap-2.5 rounded-xl px-3.5 py-2.5 cursor-pointer select-none transition-all"
+            style={{
+              background: beginnerMode ? 'var(--accent-soft)' : 'rgba(255,255,255,0.04)',
+              border: `1px solid ${beginnerMode ? 'var(--accent)' : 'var(--panel-border)'}`,
+            }}
+          >
+            <input
+              type="checkbox"
+              data-testid="create-beginner-mode-checkbox"
+              checked={beginnerMode}
+              onChange={(e) => setBeginnerMode(e.target.checked)}
+              className="w-4 h-4 mt-0.5 accent-yellow-500 shrink-0"
+            />
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5 text-xs sm:text-sm font-semibold" style={{ color: beginnerMode ? 'var(--accent)' : 'var(--text-primary)' }}>
+                <IconGraduation size={14} />
+                <span>新手友好模式（可选）</span>
+              </div>
+              <p className="text-[11px] leading-snug mt-0.5" style={{ color: 'var(--text-muted)' }}>
+                本桌默认开启实时规则与牌力引导，每位玩家在牌局中均可随时关闭
+              </p>
+            </div>
+          </label>
           <div className="flex gap-3 pt-2">
             <button
               type="submit"
