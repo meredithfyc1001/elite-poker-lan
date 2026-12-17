@@ -7,8 +7,8 @@ const DESKTOP_ANGLES_DEG = {
   2: [90, 270],
   3: [90, 212, 328],
   4: [90, 180, 270, 0],
-  5: [90, 152, 222, 318, 28],
-  6: [90, 148, 212, 270, 328, 32],
+  5: [90, 156, 218, 322, 24],
+  6: [90, 154, 206, 270, 334, 26],
 };
 
 // Dedicated mobile portrait normalized coordinates [xRatio, yRatio] inside usable stage
@@ -144,7 +144,7 @@ export function usePlayerPositions(gameState, playerId, seatViewFixed) {
       const seatHalfW = 94;
       const seatHalfH = 74;
       const rx = Math.min(a + 108, stageW / 2 - seatHalfW - 14);
-      const ry = Math.min(b + 104, (stageH - 86) / 2 - seatHalfH);
+      const ry = Math.min(b + 104, stageH / 2 - seatHalfH - 18);
 
       const anglesDeg = DESKTOP_ANGLES_DEG[total];
       orderedPlayers.forEach((p, idx) => {
@@ -155,7 +155,7 @@ export function usePlayerPositions(gameState, playerId, seatViewFixed) {
         const rawY = centerY + ry * Math.sin(rad);
         newPositions[p.id] = {
           x: clamp(rawX, seatHalfW + 10, stageW - seatHalfW - 10),
-          y: clamp(rawY, seatHalfH + 10, stageH - seatHalfH - 84),
+          y: clamp(rawY, seatHalfH + 10, stageH - seatHalfH - 24),
         };
         ids.push(p.id);
       });

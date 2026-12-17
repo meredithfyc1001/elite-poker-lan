@@ -281,19 +281,36 @@ export default function GameTable({
     const container = tableContainerRef.current;
     const cx = container ? container.clientWidth / 2 : 0;
     const cy = container ? container.clientHeight * (isMobilePortrait ? 0.40 : 0.5) : 0;
-    const t = isMobilePortrait ? 0.44 : 0.58;
     return orderedPlayerIds.map((id) => {
       const p = activePlayersList.find(ap => ap.id === id);
       if (!p) return null;
       const pos = playerPositions[id];
       if (!pos) return null;
       const currentBet = p.folded ? 0 : (p.currentBet || 0);
+      let x;
+      let y;
+      if (isMobilePortrait) {
+        const isCenterCol = Math.abs(pos.x - cx) < 40;
+        x = isCenterCol ? pos.x : cx + (pos.x - cx) * 0.42;
+        y = isCenterCol
+          ? cy + (pos.y - cy) * 0.55
+          : cy + (pos.y - cy) * 0.74;
+      } else if (Math.abs(pos.x - cx) < 70) {
+        // Top/bottom center seats on desktop: place active bet chips neatly beside the seat on open felt
+        // so they never overlap the seat card, Dealer badge, pot, or community cards on short 16:9 screens
+        const isBottomSeat = pos.y >= cy;
+        x = isBottomSeat ? pos.x + 132 : pos.x - 132;
+        y = isBottomSeat ? pos.y - 22 : pos.y + 28;
+      } else {
+        x = cx + (pos.x - cx) * 0.56;
+        y = cy + (pos.y - cy) * 0.54;
+      }
       return {
         id,
         chips: p.chips,
         currentBet,
-        x: cx + (pos.x - cx) * t,
-        y: cy + (pos.y - cy) * t,
+        x,
+        y,
       };
     }).filter(Boolean);
   }, [playerPositions, orderedPlayerIds, gameState, activePlayersList, isMobilePortrait]);
@@ -666,9 +683,7 @@ export default function GameTable({
     currentPlayer &&
     currentPlayer.folded;
 
-  const visibleChipStacks = isMobilePortrait
-    ? chipStacks.filter((s) => s.currentBet > 0)
-    : chipStacks;
+  const visibleChipStacks = chipStacks.filter((s) => s.currentBet > 0);
 
   return (
     <GameContext.Provider value={contextValue}>
@@ -1001,19 +1016,20 @@ export default function GameTable({
           {visibleChipStacks.map((stack) => (
             <div
               key={stack.id}
+              data-testid="player-bet-chip"
               className="z-10"
               style={{
                 position: 'absolute',
                 left: stack.x,
                 top: stack.y,
-                marginLeft: -20,
-                marginTop: -20,
+                marginLeft: -22,
+                marginTop: -24,
                 pointerEvents: 'none',
               }}
             >
               <ChipStack
-                amount={isMobilePortrait ? stack.currentBet : stack.chips}
-                currentBet={stack.currentBet}
+                amount={stack.currentBet}
+                currentBet={0}
                 displayUnit={chipDisplayUnit}
                 bigBlind={gameState.bigBlind || 20}
               />
