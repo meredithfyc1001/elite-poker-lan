@@ -248,3 +248,77 @@ test('LobbyManager & Game.getState: exposes beginnerMode room setting while pres
   assert.equal(hostState.beginnerMode, true);
   assert.deepEqual(hostState.players.find((p) => p.id === 'guest-2').holeCards, [{ hidden: true }, { hidden: true }]);
 });
+
+test('BUG-001: river check guidance prompts showdown rather than seeing next card', () => {
+  const riverState = {
+    players: [
+      { id: 'p1', name: '小明', isSpectator: false, ready: true, folded: false, isAllIn: false, chips: 900, holeCards: [c('9', '♠'), c('4', '♦')] },
+      { id: 'p2', name: '小红', isSpectator: false, ready: true, folded: false, isAllIn: false, chips: 900, holeCards: [{ hidden: true }, { hidden: true }] },
+    ],
+    communityCards: [c('A', '♣'), c('K', '♠'), c('7', '♦'), c('2', '♥'), c('J', '♣')],
+    totalPot: 200,
+    currentRound: 'river',
+    currentPlayerId: 'p1',
+    handInProgress: true,
+    firstHandStarted: true,
+    winner: null,
+  };
+
+  const riverCheck = getBeginnerGuidance({
+    gameState: riverState,
+    currentPlayer: riverState.players[0],
+    myTurn: true,
+    toCall: 0,
+  });
+  assert.equal(riverCheck.phase, 'my_turn');
+  assert.ok(riverCheck.actionHint.includes('摊牌比大小'), `Unexpected river hint: ${riverCheck.actionHint}`);
+  assert.equal(riverCheck.actionHint.includes('看下张牌'), false);
+});
+
+test('BUG-002: short-stack facing oversized bet uses effectiveCall consistently across subtitle, potOdds, and actionHint', () => {
+  const shortStackState = {
+    players: [
+      { id: 'p1', name: '短码', isSpectator: false, ready: true, folded: false, isAllIn: false, chips: 50, holeCards: [c('A', '♠'), c('9', '♠')] },
+      { id: 'p2', name: '深码', isSpectator: false, ready: true, folded: false, isAllIn: false, chips: 1500, holeCards: [{ hidden: true }, { hidden: true }] },
+    ],
+    communityCards: [c('K', '♠'), c('4', '♠'), c('2', '♦')],
+    totalPot: 220,
+    currentRound: 'flop',
+    currentPlayerId: 'p1',
+    handInProgress: true,
+    firstHandStarted: true,
+    winner: null,
+  };
+
+  const res = getBeginnerGuidance({
+    gameState: shortStackState,
+    currentPlayer: shortStackState.players[0],
+    myTurn: true,
+    toCall: 200,
+  });
+
+  assert.equal(res.shortSubtitle, '全下跟注 50');
+  assert.equal(res.potOdds?.percent, 19);
+  assert.equal(res.potOdds?.favorable, true);
+  assert.ok(res.actionHint.includes('50'));
+  assert.ok(res.actionHint.includes('跟注全下'));
+  assert.equal(res.actionHint.includes('加注'), false);
+});
+
+test('BUG-004: preflop hand labels sort high rank first with hyphen separator, and calculatePotOdds rejects non-finite numbers', () => {
+  const a3 = evaluatePreflopTier([c('3', '♠'), c('A', '♦')]);
+  assert.ok(a3.summary.includes('A-3'), `Expected A-3 in ${a3.summary}`);
+  assert.equal(a3.summary.includes('3A'), false);
+
+  const tenSeven = evaluatePreflopTier([c('7', '♣'), c('10', '♥')]);
+  assert.ok(tenSeven.summary.includes('10-7'), `Expected 10-7 in ${tenSeven.summary}`);
+  assert.equal(tenSeven.summary.includes('107'), false);
+
+  const ak = evaluatePreflopTier([c('K', '♦'), c('A', '♠')]);
+  assert.ok(ak.summary.includes('A-K'), `Expected A-K in ${ak.summary}`);
+
+  assert.equal(calculatePotOdds(Infinity, 100), null);
+  assert.equal(calculatePotOdds(50, Infinity), null);
+  assert.equal(calculatePotOdds(NaN, 100), null);
+  assert.equal(calculatePotOdds(50, -Infinity), null);
+});

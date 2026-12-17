@@ -1067,6 +1067,7 @@ export default function GameTable({
               guidance={beginnerGuidance}
               isMobilePortrait={isMobilePortrait}
               isAllInRunout={Boolean(gameState.isAllInRunout && gameState.handInProgress && !gameState.winner)}
+              showChat={showChat}
               onClose={() => onToggleBeginnerGuide(false)}
               onOpenRules={() => openGuideModal('rules')}
             />

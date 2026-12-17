@@ -28,6 +28,7 @@ export default function BeginnerTips({
   guidance,
   isMobilePortrait = false,
   isAllInRunout = false,
+  showChat = false,
   onClose,
   onOpenRules,
 }) {
@@ -203,7 +204,10 @@ export default function BeginnerTips({
     );
   }
 
-  // Desktop bottom-left card (sits cleanly right of the 42px chat button at left-4, below Seat 1, left of Hero seat)
+  // Desktop bottom-left card (sits cleanly right of the 42px chat button at left-4, below Seat 1, left of Hero seat;
+  // auto-collapses to its slim 30px header bar while desktop Chat is open so overlapArea === 0)
+  const effectiveDesktopMinimized = desktopMinimized || showChat;
+
   return (
     <div
       data-testid="beginner-guide-hud"
@@ -218,7 +222,7 @@ export default function BeginnerTips({
         className="px-3 py-1.5 flex items-center justify-between gap-1.5"
         style={{
           background: 'rgba(255,255,255,0.035)',
-          borderBottom: desktopMinimized ? 'none' : '1px solid var(--panel-border)',
+          borderBottom: effectiveDesktopMinimized ? 'none' : '1px solid var(--panel-border)',
         }}
       >
         <div className="flex items-center gap-1.5 min-w-0">
@@ -256,16 +260,18 @@ export default function BeginnerTips({
               规则
             </button>
           )}
-          <button
-            type="button"
-            onClick={() => setDesktopMinimized((prev) => !prev)}
-            className="p-0.5 rounded hover:bg-white/10 transition-colors"
-            style={{ color: 'var(--text-muted)' }}
-            title={desktopMinimized ? '展开引导' : '折叠引导'}
-            aria-label={desktopMinimized ? '展开引导' : '折叠引导'}
-          >
-            {desktopMinimized ? <IconChevronUp size={12} /> : <IconChevronDown size={12} />}
-          </button>
+          {!showChat && (
+            <button
+              type="button"
+              onClick={() => setDesktopMinimized((prev) => !prev)}
+              className="p-0.5 rounded hover:bg-white/10 transition-colors"
+              style={{ color: 'var(--text-muted)' }}
+              title={desktopMinimized ? '展开引导' : '折叠引导'}
+              aria-label={desktopMinimized ? '展开引导' : '折叠引导'}
+            >
+              {desktopMinimized ? <IconChevronUp size={12} /> : <IconChevronDown size={12} />}
+            </button>
+          )}
           <button
             type="button"
             data-testid="beginner-guide-close"
@@ -281,7 +287,7 @@ export default function BeginnerTips({
       </div>
 
       {/* Body */}
-      {!desktopMinimized && (
+      {!effectiveDesktopMinimized && (
         <div className="px-3 py-2 space-y-1">
           <div className="text-xs font-bold leading-snug truncate" style={{ color: 'var(--text-primary)' }} title={guidance.headline}>
             {guidance.headline}

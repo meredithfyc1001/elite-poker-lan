@@ -63,11 +63,14 @@ export function evaluatePreflopTier(holeCards) {
 
   const v1 = RANK_VALUES[holeCards[0].rank];
   const v2 = RANK_VALUES[holeCards[1].rank];
+  const highCard = v1 >= v2 ? holeCards[0] : holeCards[1];
+  const lowCard = v1 >= v2 ? holeCards[1] : holeCards[0];
   const high = Math.max(v1, v2);
   const low = Math.min(v1, v2);
   const isPair = high === low;
   const suited = holeCards[0].suit === holeCards[1].suit;
   const gap = high - low;
+  const handLabel = `${highCard.rank}-${lowCard.rank}`;
 
   if (
     (isPair && high >= 11) ||
@@ -80,8 +83,8 @@ export function evaluatePreflopTier(holeCards) {
       shortLabel: '顶级牌',
       tone: 'emerald',
       summary: isPair
-        ? `口袋大对子（${holeCards[0].rank}${holeCards[1].rank}），翻牌前优势明显`
-        : `顶级大牌组合（${holeCards[0].rank}${holeCards[1].rank}${suited ? '同花' : ''}）`,
+        ? `口袋大对子（${handLabel}），翻牌前优势明显`
+        : `顶级大牌组合（${handLabel}${suited ? ' 同花' : ''}）`,
       advice: '建议积极加注掌握主动权，不要轻易让对手免费看翻牌。',
     };
   }
@@ -100,8 +103,8 @@ export function evaluatePreflopTier(holeCards) {
       shortLabel: '强起手',
       tone: 'amber',
       summary: isPair
-        ? `中大对子（${holeCards[0].rank}${holeCards[1].rank}），直接成对有摊牌价值`
-        : `高张强牌（${holeCards[0].rank}${holeCards[1].rank}${suited ? '同花' : ''}），容易击中顶对或大听牌`,
+        ? `中大对子（${handLabel}），直接成对有摊牌价值`
+        : `高张强牌（${handLabel}${suited ? ' 同花' : ''}），容易击中顶对或大听牌`,
       advice: '值得主动入池或温和加注；面对超大加注时保持谨慎。',
     };
   }
@@ -119,10 +122,10 @@ export function evaluatePreflopTier(holeCards) {
       shortLabel: '可一试',
       tone: 'sky',
       summary: isPair
-        ? `小口袋对子（${holeCards[0].rank}${holeCards[1].rank}），翻牌击中三条收益极高`
+        ? `小口袋对子（${handLabel}），翻牌击中三条收益极高`
         : suited
-        ? `同花潜力牌（${holeCards[0].rank}${holeCards[1].rank}同花），有同花或顺子发展空间`
-        : `中等高张（${holeCards[0].rank}${holeCards[1].rank}），位置靠后时可低成本看翻牌`,
+        ? `同花潜力牌（${handLabel} 同花），有同花或顺子发展空间`
+        : `中等高张（${handLabel}），位置靠后时可低成本看翻牌`,
       advice: '跟注代价低时可看翻牌，遇到大幅加注可果断弃牌省筹码。',
     };
   }
@@ -132,7 +135,7 @@ export function evaluatePreflopTier(holeCards) {
     tierLabel: '偏弱起手',
     shortLabel: '偏弱牌',
     tone: 'slate',
-    summary: `起手关联度偏低（${holeCards[0].rank}${holeCards[1].rank}），翻牌后较难成强牌`,
+    summary: `起手关联度偏低（${handLabel}），翻牌后较难成强牌`,
     advice: '无人加注（如大盲位）可免费过牌看翻牌；需花筹码跟注时通常建议弃牌。',
   };
 }
@@ -219,9 +222,10 @@ export function detectDraws(holeCards, communityCards) {
 }
 
 export function calculatePotOdds(toCall, pot) {
-  const callAmt = Number(toCall) || 0;
-  if (callAmt <= 0) return null;
-  const potAmt = Math.max(0, Number(pot) || 0);
+  const callAmt = Number(toCall);
+  const rawPot = Number(pot);
+  if (!Number.isFinite(callAmt) || callAmt <= 0 || !Number.isFinite(rawPot)) return null;
+  const potAmt = Math.max(0, rawPot);
   const percent = Math.round((callAmt / (potAmt + callAmt)) * 100);
   return {
     percent,
@@ -483,15 +487,24 @@ export function getBeginnerGuidance({
   }
 
   const fmtAmt = (val) => formatStack(val, { unit: chipDisplayUnit, bigBlind, compact: true });
-  const potOdds = myTurn ? calculatePotOdds(toCall, gameState.totalPot || 0) : null;
+  const rawToCall = Math.max(0, Number(toCall) || 0);
+  const playerChips = Math.max(0, Number(currentPlayer.chips) || 0);
+  const effectiveCall = rawToCall > 0 && playerChips > 0 ? Math.min(rawToCall, playerChips) : rawToCall;
+  const isCallAllIn = rawToCall > 0 && playerChips > 0 && rawToCall >= playerChips;
+  const potOdds = myTurn && effectiveCall > 0 ? calculatePotOdds(effectiveCall, gameState.totalPot || 0) : null;
 
   let actionHint = '';
   if (myTurn) {
-    if (toCall <= 0) {
-      actionHint = '当前无人加注：可点「过牌」免费看下张牌，牌强可点「下注」做大底池。';
+    if (rawToCall <= 0) {
+      actionHint =
+        round === 'river'
+          ? '当前无人加注：可点「过牌」免费进入摊牌比大小，牌强可点「下注」争取价值。'
+          : '当前无人加注：可点「过牌」免费看下张牌，牌强可点「下注」做大底池。';
     } else {
-      const callText = fmtAmt(Math.min(toCall, currentPlayer.chips || toCall));
-      actionHint = `需补齐 ${callText} 跟注留局；牌弱可「弃牌」止损，牌强可「加注」。`;
+      const callText = fmtAmt(effectiveCall);
+      actionHint = isCallAllIn
+        ? `剩余筹码不足满额跟注，可投入全部 ${callText}「跟注全下」争夺主池，或「弃牌」止损。`
+        : `需补齐 ${callText} 跟注留局；牌弱可「弃牌」止损，牌强可「加注」。`;
     }
   } else {
     const actingPlayer = (gameState.players || []).find((p) => p.id === gameState.currentPlayerId);
@@ -505,7 +518,13 @@ export function getBeginnerGuidance({
     stageLabel,
     positionTag,
     shortTitle: myTurn ? `轮到你·${evaluation?.shortLabel || stageLabel}` : `${stageLabel}·${evaluation?.shortLabel || ''}`,
-    shortSubtitle: myTurn ? (toCall <= 0 ? '可免费过牌' : `需跟注 ${fmtAmt(toCall)}`) : '点开看建议',
+    shortSubtitle: myTurn
+      ? (rawToCall <= 0
+          ? '可免费过牌'
+          : isCallAllIn
+          ? `全下跟注 ${fmtAmt(effectiveCall)}`
+          : `需跟注 ${fmtAmt(effectiveCall)}`)
+      : '点开看建议',
     headline: evaluation?.summary || stageExplainer,
     detail: evaluation?.advice || stageExplainer,
     stageExplainer,

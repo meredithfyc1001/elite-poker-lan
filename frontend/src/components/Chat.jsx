@@ -59,7 +59,7 @@ export default function Chat({ messages, playerName, onSendMessage, onClose = nu
     <div
       className="fixed bottom-20 sm:bottom-16 left-3 sm:left-4 w-[min(20rem,calc(100vw-24px))] backdrop-blur-md rounded-xl flex flex-col shadow-2xl animate-fadeIn"
       style={{
-        zIndex: 2147483647,
+        zIndex: 90,
         isolation: 'isolate',
         pointerEvents: 'auto',
         background: 'var(--panel-bg)',
